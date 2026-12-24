@@ -1,0 +1,953 @@
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.SuperAdmin.SuperAdminDashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <!-- Soft Divider Brush for Grid Lines -->
+        <SolidColorBrush x:Key="TableDividerBrush" Color="#E2E8F0"/>
+
+        <!-- Table Header Style with NoWrap -->
+        <Style x:Key="TableHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource TableDividerBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridColumnHeader">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="NoWrap"/>
+                                        <Setter Property="TextTrimming" Value="None"/>
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Cell Text Styles (Vertically centered, 8px 12px padding) -->
+        <Style x:Key="DataGridTextLeftStyle" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <!-- Dashboard Clean DataGrid Style with Soft Divider Lines and Alternating Rows -->
+        <Style x:Key="DashboardDataGridStyle" TargetType="DataGrid" BasedOn="{StaticResource OperatorDataGridStyle}">
+            <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource TableDividerBrush}"/>
+            <Setter Property="VerticalGridLinesBrush" Value="Transparent"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="RowHeight" Value="36"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+        </Style>
+
+        <!-- Dashboard Action Button Style (Shared, 36px high, rounded) -->
+        <Style x:Key="DashboardSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style x:Key="DashboardPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <!-- Footer Action Button Style with Disabled Opacity -->
+        <Style x:Key="FooterSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Single page-level ScrollViewer with clean margin -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="16" MaxWidth="1600">
+            <Grid.RowDefinitions>
+                <!-- 0: Header & Action buttons -->
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="16"/>
+                <!-- 2: Summary Cards (Row 1) -->
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="16"/>
+                <!-- 4: Health Checks, Issues, Failed Jobs (Row 2, Fixed height 340px) -->
+                <RowDefinition Height="340"/>
+                <RowDefinition Height="16"/>
+                <!-- 6: Statistics Strip (Row 3, Compact 64-72px) -->
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="16"/>
+                <!-- 8: Alerts, Recent Audits, System Errors (Row 4, Fixed height 300px) -->
+                <RowDefinition Height="300"/>
+            </Grid.RowDefinitions>
+
+            <!-- 1. Header: Flex-like DockPanel with no overlapping -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left: Title & Indicator status -->
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="Super Admin Dashboard"
+                               FontSize="26"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                    <TextBlock Text="{Binding IndicatorMessage}"
+                               Margin="0,4,0,0"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextMutedBrush}"/>
+                </StackPanel>
+
+                <!-- Right: Button Group (36px, shared styles, wrapped if narrow) -->
+                <WrapPanel Grid.Column="1"
+                           Orientation="Horizontal"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center">
+                    <Button Content="Reconnect Indicator"
+                            Margin="0,0,8,6"
+                            Style="{StaticResource DashboardSecondaryButtonStyle}"
+                            Command="{Binding ReconnectIndicatorCommand}"/>
+
+                    <Button Content="Reload Settings"
+                            Margin="0,0,8,6"
+                            Style="{StaticResource DashboardSecondaryButtonStyle}"
+                            Command="{Binding ReloadIndicatorSettingsCommand}"/>
+
+                    <Button Content="Test Printer"
+                            Margin="0,0,8,6"
+                            Style="{StaticResource DashboardSecondaryButtonStyle}"
+                            Command="{Binding TestPrinterCommand}"/>
+
+                    <Button Content="Import Logs"
+                            Margin="0,0,8,6"
+                            Style="{StaticResource DashboardSecondaryButtonStyle}"
+                            Command="{Binding ImportFallbackLogsCommand}"/>
+
+                    <Button Content="Refresh"
+                            Margin="0,0,0,6"
+                            Style="{StaticResource DashboardPrimaryButtonStyle}"
+                            Command="{Binding RefreshCommand}"/>
+                </WrapPanel>
+            </Grid>
+
+            <!-- 2. Summary Cards: Compact row of 6 tiles -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Card 1: License -->
+                <Border Grid.Column="0"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="14,12"
+                        Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="License" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <DockPanel Margin="0,4,0,2">
+                            <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#16A34A"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LicenseStatus}" Value="Expired">
+                                                <Setter Property="Fill" Value="#DC2626"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding LicenseStatus}" Value="Unknown">
+                                                <Setter Property="Fill" Value="#D97706"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding LicenseStatus}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding LicenseExpiry}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 2: Indicator -->
+                <Border Grid.Column="2"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="14,12"
+                        Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="Indicator" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <DockPanel Margin="0,4,0,2">
+                            <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#16A34A"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IndicatorHealth}" Value="Offline">
+                                                <Setter Property="Fill" Value="#DC2626"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IndicatorHealth}" Value="Unknown">
+                                                <Setter Property="Fill" Value="#64748B"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding IndicatorHealth}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </DockPanel>
+                        <TextBlock Text="Operational state" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 3: Unresolved Errors -->
+                <Border Grid.Column="4"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="14,12"
+                        Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="Unresolved Errors" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <DockPanel Margin="0,4,0,2">
+                            <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#16A34A"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding UnresolvedSystemErrors}" Value="0">
+                                                <Setter Property="Fill" Value="#16A34A"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding UnresolvedSystemErrors}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </DockPanel>
+                        <TextBlock Text="System errors queue" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 4: Print Failures -->
+                <Border Grid.Column="6"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="14,12"
+                        Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="Print Failures" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <DockPanel Margin="0,4,0,2">
+                            <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#16A34A"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FailedTicketPrintJobs}" Value="0">
+                                                <Setter Property="Fill" Value="#16A34A"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding FailedTicketPrintJobs}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding PendingTicketPrintJobs, StringFormat=Pending {0}}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 5: PDF Failures -->
+                <Border Grid.Column="8"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="14,12"
+                        Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="PDF Failures" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <DockPanel Margin="0,4,0,2">
+                            <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#16A34A"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FailedPdfGenerationJobs}" Value="0">
+                                                <Setter Property="Fill" Value="#16A34A"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding FailedPdfGenerationJobs}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding PendingPdfGenerationJobs, StringFormat=Pending {0}}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 6: Hardware Faults -->
+                <Border Grid.Column="10"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="14,12"
+                        Margin="0">
+                    <StackPanel>
+                        <TextBlock Text="Hardware Faults" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <DockPanel Margin="0,4,0,2">
+                            <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#16A34A"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RecentHardwareFaults}" Value="0">
+                                                <Setter Property="Fill" Value="#16A34A"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding RecentHardwareFaults}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </DockPanel>
+                        <TextBlock Text="{Binding FallbackLoggingActive, StringFormat=Fallback logs {0}}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 3. Second Row: Three Equal Panels with controlled height (340px) -->
+            <Grid Grid.Row="4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.1*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1.0*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1.2*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Panel 1: Health Checks (340px with clean internal scroll) -->
+                <Border Grid.Column="0"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="10"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <DockPanel Grid.Row="0">
+                            <TextBlock Text="Health Checks"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       DockPanel.Dock="Left"/>
+                            <TextBlock Text="{Binding HealthChecks.Count, StringFormat='{}{0} checks'}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center"
+                                       DockPanel.Dock="Right"/>
+                        </DockPanel>
+
+                        <!-- Scrollable items -->
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding HealthChecks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,6"
+                                                Padding="10,8"
+                                                Background="{DynamicResource SurfaceAltBrush}"
+                                                BorderBrush="{StaticResource TableDividerBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+
+                                                <!-- Top: status dot + Name + Badge -->
+                                                <DockPanel Grid.Row="0">
+                                                    <!-- Dot -->
+                                                    <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center" DockPanel.Dock="Left">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Fill" Value="#16A34A"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Critical">
+                                                                        <Setter Property="Fill" Value="#DC2626"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Degraded">
+                                                                        <Setter Property="Fill" Value="#D97706"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+
+                                                    <!-- Status Badge Right -->
+                                                    <Border CornerRadius="8"
+                                                            Padding="6,2"
+                                                            DockPanel.Dock="Right"
+                                                            VerticalAlignment="Center">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="#DCFCE7"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Critical">
+                                                                        <Setter Property="Background" Value="#FEE2E2"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Degraded">
+                                                                        <Setter Property="Background" Value="#FEF3C7"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock FontSize="10" FontWeight="Bold">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Text" Value="{Binding Status}"/>
+                                                                    <Setter Property="Foreground" Value="#166534"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Status}" Value="Critical">
+                                                                            <Setter Property="Foreground" Value="#DC2626"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Status}" Value="Degraded">
+                                                                            <Setter Property="Foreground" Value="#92400E"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+
+                                                    <!-- Check Name -->
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontWeight="SemiBold"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                                               VerticalAlignment="Center"/>
+                                                </DockPanel>
+
+                                                <!-- Message -->
+                                                <TextBlock Grid.Row="1"
+                                                           Text="{Binding Message}"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource TextMutedBrush}"
+                                                           TextWrapping="Wrap"
+                                                           Margin="13,3,0,0"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <!-- Panel 2: Operational Issues (340px) -->
+                <Border Grid.Column="2"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="10"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <DockPanel Grid.Row="0">
+                            <TextBlock Text="Operational Issues"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       DockPanel.Dock="Left"/>
+                            <TextBlock Text="{Binding Issues.Count, StringFormat='{}{0} active'}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center"
+                                       DockPanel.Dock="Right"/>
+                        </DockPanel>
+
+                        <!-- Scrollable items or empty state -->
+                        <Grid Grid.Row="2">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding Issues}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Margin="0,0,0,8"
+                                                    Padding="12,10"
+                                                    Background="#FEF3C7"
+                                                    BorderBrush="#FDE68A"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontWeight="Bold"
+                                                               FontSize="12"
+                                                               Foreground="#92400E"/>
+                                                    <TextBlock Text="{Binding Detail}"
+                                                               FontSize="11"
+                                                               TextWrapping="Wrap"
+                                                               Margin="0,3,0,0"
+                                                               Foreground="#78350F"/>
+                                                    <TextBlock Text="{Binding RecoveryAction, StringFormat='Action: {0}'}"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               Margin="0,4,0,0"
+                                                               Foreground="#92400E"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <!-- Empty state if 0 issues -->
+                            <Border HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Issues.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="✓"
+                                               FontSize="22"
+                                               FontWeight="Bold"
+                                               Foreground="#16A34A"
+                                               HorizontalAlignment="Center"
+                                               Margin="0,0,0,6"/>
+                                    <TextBlock Text="No other issues"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- Panel 3: Failed Output Jobs (340px) -->
+                <Border Grid.Column="4"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="10"/>
+                            <!-- Table: Takes full available space -->
+                            <RowDefinition Height="*"/>
+                            <!-- Footer Divider -->
+                            <RowDefinition Height="12"/>
+                            <!-- Footer Buttons: Always visible -->
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <DockPanel Grid.Row="0">
+                            <TextBlock Text="Failed Output Jobs"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       DockPanel.Dock="Left"/>
+                            <TextBlock Text="{Binding FailedOutputJobs.Count, StringFormat='{}{0} failed'}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       VerticalAlignment="Center"
+                                       DockPanel.Dock="Right"/>
+                        </DockPanel>
+
+                        <!-- Table -->
+                        <Grid Grid.Row="2">
+                            <DataGrid ItemsSource="{Binding FailedOutputJobs}"
+                                      SelectedItem="{Binding SelectedFailedJob, Mode=TwoWay}"
+                                      Style="{StaticResource DashboardDataGridStyle}"
+                                      ColumnHeaderStyle="{StaticResource TableHeaderStyle}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Type" Binding="{Binding JobType}" Width="110" ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+                                    <DataGridTextColumn Header="Tx" Binding="{Binding TransactionNumber}" Width="80" ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+                                    <DataGridTextColumn Header="Attempts" Binding="{Binding Attempts}" Width="70" ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+                                    <DataGridTextColumn Header="Error" Binding="{Binding LastError}" Width="*" ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- Empty state if 0 failed jobs -->
+                            <Border HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FailedOutputJobs.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="No failed jobs"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Footer Divider -->
+                        <Separator Grid.Row="3" Background="{StaticResource TableDividerBrush}"/>
+
+                        <!-- Footer: Retry Print and Retry PDF (Right-aligned, disabled opacity .5) -->
+                        <StackPanel Grid.Row="4"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center">
+                            <Button Content="Retry Print"
+                                    Style="{StaticResource FooterSecondaryButtonStyle}"
+                                    Margin="0,0,8,0"
+                                    Command="{Binding RetrySelectedPrintJobCommand}"/>
+
+                            <Button Content="Retry PDF"
+                                    Style="{StaticResource FooterSecondaryButtonStyle}"
+                                    Command="{Binding RetrySelectedPdfJobCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 4. Third Row: Statistics Strip (Compact 68px tiles in 4 columns with 12px gap) -->
+            <Grid Grid.Row="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Users -->
+                <Border Grid.Column="0"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,10"
+                        Height="68">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Users" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <TextBlock Text="{Binding TotalUsers}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Suppliers -->
+                <Border Grid.Column="2"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,10"
+                        Height="68">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Suppliers" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <TextBlock Text="{Binding TotalSuppliers}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Materials -->
+                <Border Grid.Column="4"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,10"
+                        Height="68">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Materials" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <TextBlock Text="{Binding TotalMaterials}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Open Bug Reports -->
+                <Border Grid.Column="6"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,10"
+                        Height="68">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Open Bug Reports" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <TextBlock Text="{Binding OpenBugReports}" FontSize="22" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 5. Fourth Row: Alerts, Recent Audits, System Errors (Equal Fixed Height 300px, 16px gap) -->
+            <Grid Grid.Row="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1.15*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1.15*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Alerts Panel (Matches neighbors, no extra empty bordered box) -->
+                <Border Grid.Column="0"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="10"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0"
+                                   Text="Alerts"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Alerts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,8"
+                                                Padding="12,10"
+                                                Background="#FEF3C7"
+                                                BorderBrush="#F59E0B"
+                                                BorderThickness="3,0,0,0"
+                                                CornerRadius="4">
+                                            <DockPanel>
+                                                <TextBlock Text="⚠️"
+                                                           FontSize="13"
+                                                           Margin="0,0,8,0"
+                                                           VerticalAlignment="Center"
+                                                           DockPanel.Dock="Left"/>
+                                                <TextBlock Text="{Binding}"
+                                                           FontSize="12"
+                                                           FontWeight="Medium"
+                                                           Foreground="#92400E"
+                                                           TextWrapping="Wrap"
+                                                           VerticalAlignment="Center"/>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <!-- Recent Audits Panel (Full Description with tooltip, dash for null User, soft divider) -->
+                <Border Grid.Column="2"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="10"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0"
+                                   Text="Recent Audits"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                        <DataGrid Grid.Row="2"
+                                  ItemsSource="{Binding RecentAudits}"
+                                  Style="{StaticResource DashboardDataGridStyle}"
+                                  ColumnHeaderStyle="{StaticResource TableHeaderStyle}"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True">
+                            <DataGrid.Columns>
+                                <!-- User (12%, shows dash when empty/null) -->
+                                <DataGridTemplateColumn Header="User" Width="1.2*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock VerticalAlignment="Center"
+                                                       Padding="8,0"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="{Binding UserId}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding UserId}" Value="{x:Null}">
+                                                                <Setter Property="Text" Value="-"/>
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <!-- Action (34%) -->
+                                <DataGridTextColumn Header="Action"
+                                                    Binding="{Binding ActionType}"
+                                                    Width="3.4*"
+                                                    ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                                <!-- Description (Full remaining space, tooltip, ellipsis) -->
+                                <DataGridTemplateColumn Header="Description" Width="5.4*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Description}"
+                                                       ToolTip="{Binding Description}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"
+                                                       Padding="8,0"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+
+                <!-- System Errors Panel (Severity 18%, Title 32%, Message remaining, full header label) -->
+                <Border Grid.Column="4"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Padding="16,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="10"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0"
+                                   Text="System Errors"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                        <Grid Grid.Row="2">
+                            <DataGrid ItemsSource="{Binding RecentSystemErrors}"
+                                      Style="{StaticResource DashboardDataGridStyle}"
+                                      ColumnHeaderStyle="{StaticResource TableHeaderStyle}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <!-- Severity Badge (18%) -->
+                                    <DataGridTemplateColumn Header="Severity" Width="1.8*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="8"
+                                                        Padding="6,2"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#FEE2E2"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                                                                    <Setter Property="Background" Value="#FEF3C7"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Severity}" Value="Information">
+                                                                    <Setter Property="Background" Value="#E0F2FE"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock FontSize="10" FontWeight="Bold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="{Binding Severity}"/>
+                                                                <Setter Property="Foreground" Value="#DC2626"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                                                                        <Setter Property="Foreground" Value="#92400E"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Severity}" Value="Information">
+                                                                        <Setter Property="Foreground" Value="#075985"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+
+                                    <!-- Title (32%) -->
+                                    <DataGridTextColumn Header="Title"
+                                                        Binding="{Binding Title}"
+                                                        Width="3.2*"
+                                                        ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                                    <!-- Message (Full header label, remaining width, ellipsis + tooltip) -->
+                                    <DataGridTemplateColumn Header="Message" Width="5*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Message}"
+                                                           ToolTip="{Binding Message}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           VerticalAlignment="Center"
+                                                           Padding="8,0"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <!-- Empty state if 0 errors -->
+                            <Border HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RecentSystemErrors.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="No system errors"
+                                               FontSize="13"
+                                               FontWeight="Medium"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,6 @@
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Admin.AdminBagManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shared="clr-namespace:TruckMate.Presentation.Wpf.Views.Shared">
+    <shared:BagManagementView/>
+</UserControl>

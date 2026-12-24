@@ -1,0 +1,247 @@
+﻿<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Operator.Pages.ReprintPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="14"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER + SEARCH -->
+        <Border Grid.Row="0"
+                Style="{StaticResource OperatorCardStyle}"
+                Padding="18">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="16"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Re-Print Tickets"
+                                   FontSize="26"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                        <TextBlock Text="Search recent transactions and print full duplicate ticket copies"
+                                   Margin="0,4,0,0"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextMutedBrush}"/>
+                    </StackPanel>
+
+                    <Border Grid.Column="1"
+                            Background="{DynamicResource AccentSoftBrush}"
+                            CornerRadius="16"
+                            Padding="14,8"
+                            VerticalAlignment="Top">
+                        <TextBlock Text="Duplicate Copy Mode"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </Border>
+                </Grid>
+
+                <!-- Search filters -->
+                <Border Grid.Row="2"
+                        Background="{DynamicResource SurfaceAltBrush}"
+                        CornerRadius="16"
+                        Padding="14"
+                        BorderBrush="{DynamicResource BorderBrushDefault}"
+                        BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="18"/>
+                            <ColumnDefinition Width="140"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="170"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Ticket Number"
+                                       Style="{StaticResource OperatorLabelStyle}"/>
+                            <TextBox Text="{Binding TicketNumber, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Height="40"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Vehicle Number"
+                                       Style="{StaticResource OperatorLabelStyle}"/>
+                            <TextBox Text="{Binding VehicleNumber, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Height="40"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Status"
+                                       Style="{StaticResource OperatorLabelStyle}"/>
+                            <ComboBox ItemsSource="{Binding StatusList}"
+                                      SelectedItem="{Binding SelectedStatus}"
+                                      Height="40"
+                                      Style="{StaticResource OperatorComboBoxStyle}"/>
+                        </StackPanel>
+
+                        <Button Grid.Column="6"
+                                Content="Search"
+                                Height="40"
+                                VerticalAlignment="Bottom"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding SearchCommand}"/>
+
+                        <Button Grid.Column="8"
+                                Content="Print Duplicate"
+                                Height="40"
+                                VerticalAlignment="Bottom"
+                                FontWeight="Bold"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding ReprintFullDuplicateCommand}"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- RESULTS -->
+        <Border Grid.Row="2"
+                Style="{StaticResource OperatorCardStyle}"
+                Padding="16">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel>
+                    <TextBlock Text="Recent / Search Results"
+                               FontSize="18"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               DockPanel.Dock="Left"/>
+
+                    <TextBlock Text="{Binding ResultCountText}"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               HorizontalAlignment="Right"
+                               DockPanel.Dock="Right"/>
+                </DockPanel>
+
+                <DataGrid Grid.Row="2"
+                          Style="{StaticResource OperatorDataGridStyle}"
+                          ItemsSource="{Binding Transactions}"
+                          SelectedItem="{Binding SelectedTransaction}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          RowHeight="40"
+                          HeadersVisibility="Column"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto">
+
+                    <DataGrid.Columns>
+
+                        <DataGridTextColumn Header="Ticket No"
+                                            Binding="{Binding TransactionNumber}"
+                                            Width="130">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="Margin" Value="10 0 0 0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <DataGridTextColumn Header="Vehicle No"
+                                            Binding="{Binding VehicleNumber}"
+                                            Width="130">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="Margin" Value="10 0 0 0"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+
+                        <DataGridTextColumn Header="Direction"
+                                            Binding="{Binding DirectionDisplayValue}"
+                                            Width="100"/>
+
+                        <DataGridTextColumn Header="Sub Type"
+                                            Binding="{Binding DirectionOptionDisplayName}"
+                                            Width="180"/>
+
+                        <DataGridTextColumn Header="Supplier"
+                                            Binding="{Binding SupplierDisplayName}"
+                                            Width="180"/>
+
+                        <DataGridTextColumn Header="Material"
+                                            Binding="{Binding MaterialDisplayName}"
+                                            Width="180"/>
+
+                        <DataGridTextColumn Header="Transporter"
+                                            Binding="{Binding TransporterDisplayName}"
+                                            Width="180"/>
+
+                        <DataGridTextColumn Header="Driver"
+                                            Binding="{Binding DriverDisplayName}"
+                                            Width="150"/>
+
+                        <DataGridTextColumn Header="Status"
+                                            Binding="{Binding Status}"
+                                            Width="120"/>
+
+                        <DataGridTextColumn Header="1st Weight"
+                                            Binding="{Binding FirstWeight, StringFormat={}{0:N0} kg}"
+                                            Width="120"/>
+
+                        <DataGridTextColumn Header="2nd Weight"
+                                            Binding="{Binding SecondWeight, StringFormat={}{0:N0} kg}"
+                                            Width="120"/>
+
+                        <DataGridTextColumn Header="Net Weight"
+                                            Binding="{Binding NetWeight, StringFormat={}{0:N0} kg}"
+                                            Width="120"/>
+
+                        <DataGridTextColumn Header="Date In"
+                                            Binding="{Binding FirstWeightDateTimeUtc, StringFormat={}{0:dd/MM/yyyy HH:mm}}"
+                                            Width="170"/>
+
+                        <DataGridTextColumn Header="Date Out"
+                                            Binding="{Binding SecondWeightDateTimeUtc, StringFormat={}{0:dd/MM/yyyy HH:mm}}"
+                                            Width="170"/>
+
+                        <DataGridTextColumn Header="1st Remark"
+                                            Binding="{Binding FirstWeightRemarkDisplay}"
+                                            Width="180"/>
+
+                        <DataGridTextColumn Header="2nd Remark"
+                                            Binding="{Binding SecondWeightRemarkDisplay}"
+                                            Width="180"/>
+
+                        <DataGridTextColumn Header="Operator"
+                                            Binding="{Binding OperatorDisplayName}"
+                                            Width="140"/>
+
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

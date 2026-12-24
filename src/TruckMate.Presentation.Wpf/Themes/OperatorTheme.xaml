@@ -1,0 +1,240 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <DropShadowEffect x:Key="SoftShadowEffect"
+                      BlurRadius="18"
+                      ShadowDepth="0"
+                      Opacity="0.22" />
+
+    <DropShadowEffect x:Key="SelectedRingShadowEffect"
+                      BlurRadius="28"
+                      ShadowDepth="0"
+                      Opacity="0.38"
+                      Color="#7DD3FC" />
+
+    <DropShadowEffect x:Key="TopNavShadowEffect"
+                      BlurRadius="18"
+                      ShadowDepth="2"
+                      Opacity="0.18"
+                      Color="#000000"/>
+
+    <Style x:Key="TopNavBarContainerStyle" TargetType="Border">
+        <Setter Property="Background" Value="#F8F8F5"/>
+        <Setter Property="CornerRadius" Value="28"/>
+        <Setter Property="Padding" Value="10"/>
+        <Setter Property="Effect" Value="{StaticResource TopNavShadowEffect}"/>
+        <Setter Property="SnapsToDevicePixels" Value="True"/>
+    </Style>
+
+    <Style x:Key="TopNavBarButtonStyle" TargetType="Button">
+        <Setter Property="MinWidth" Value="52"/>
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="Margin" Value="4,0"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#5F666B"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="20"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"/>
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="#EEF2F0"/>
+                            <Setter Property="Foreground" Value="#2B3136"/>
+                        </Trigger>
+
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="#E4EBE8"/>
+                        </Trigger>
+
+                        <Trigger Property="Tag" Value="Selected">
+                            <Setter TargetName="Root" Property="Background" Value="#DDE9E6"/>
+                            <Setter Property="Foreground" Value="#1E252A"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="OperatorTopNavButtonStyle" TargetType="Button">
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="Margin" Value="2,0"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="20"
+                        Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root"
+                                Property="Background"
+                                Value="{StaticResource SurfaceSoftBrush}" />
+                            <Setter Property="Foreground"
+                                Value="{StaticResource TextPrimaryBrush}" />
+                        </Trigger>
+
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root"
+                                Property="Background"
+                                Value="{StaticResource AccentSoftBrush}" />
+                        </Trigger>
+
+                        <Trigger Property="Tag" Value="Selected">
+                            <Setter TargetName="Root"
+                                Property="Background"
+                                Value="{StaticResource AccentSoftBrush}" />
+                            <Setter Property="Foreground"
+                                Value="{StaticResource TextPrimaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="RingMenuButtonStyle" TargetType="Button">
+        <Setter Property="Width" Value="64" />
+        <Setter Property="Height" Value="64" />
+        <Setter Property="Background" Value="{StaticResource SurfaceAltBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDefault}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Effect" Value="{StaticResource SoftShadowEffect}" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Ellipse x:Name="OuterEllipse"
+                                 Fill="{TemplateBinding Background}"
+                                 Stroke="{TemplateBinding BorderBrush}"
+                                 StrokeThickness="{TemplateBinding BorderThickness}" />
+
+                        <Ellipse x:Name="InnerGlow"
+                                 Margin="6"
+                                 Opacity="0"
+                                 Fill="{StaticResource AccentSoftBrush}" />
+
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="OuterEllipse"
+                                    Property="Stroke"
+                                    Value="{StaticResource AccentSoftBrush}" />
+                            <Setter TargetName="InnerGlow"
+                                    Property="Opacity"
+                                    Value="0.16" />
+                        </Trigger>
+
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="Background" Value="{StaticResource SurfaceSoftBrush}" />
+                            <Setter TargetName="InnerGlow"
+                                    Property="Opacity"
+                                    Value="0.22" />
+                        </Trigger>
+
+                        <Trigger Property="Tag" Value="Selected">
+                            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                            <Setter Property="BorderThickness" Value="2" />
+                            <Setter Property="Effect" Value="{StaticResource SelectedRingShadowEffect}" />
+                            <Setter TargetName="InnerGlow"
+                                    Property="Opacity"
+                                    Value="0.22" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    <!--<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <DropShadowEffect x:Key="SoftShadowEffect"
+                      BlurRadius="18"
+                      ShadowDepth="0"
+                      Opacity="0.22" />
+
+    <Style x:Key="RingMenuButtonStyle" TargetType="Button">
+        <Setter Property="Width" Value="64" />
+        <Setter Property="Height" Value="64" />
+        <Setter Property="Background" Value="{StaticResource SurfaceAltBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDefault}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Effect" Value="{StaticResource SoftShadowEffect}" />
+        <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Ellipse Fill="{TemplateBinding Background}"
+                                 Stroke="{TemplateBinding BorderBrush}"
+                                 StrokeThickness="{TemplateBinding BorderThickness}" />
+
+                        <ContentPresenter HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="BorderBrush" Value="{StaticResource AccentSoftBrush}" />
+                        </Trigger>
+
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="Background" Value="{StaticResource SurfaceSoftBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        
+
+    </Style>
+</ResourceDictionary>-->

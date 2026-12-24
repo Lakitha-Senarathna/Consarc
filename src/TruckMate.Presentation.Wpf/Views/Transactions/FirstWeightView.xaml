@@ -1,0 +1,61 @@
+﻿<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Transactions.FirstWeightView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="220"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="1st Weight" FontSize="24" FontWeight="Bold" Grid.ColumnSpan="2" Margin="0,0,0,20"/>
+
+            <TextBlock Grid.Row="1" Text="Transaction Number" VerticalAlignment="Center" Margin="0,0,10,10"/>
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TransactionNumber, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" Height="30"/>
+
+            <TextBlock Grid.Row="2" Text="Vehicle Number" VerticalAlignment="Center" Margin="0,0,10,10"/>
+            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding VehicleNumber, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" Height="30"/>
+
+            <TextBlock Grid.Row="3" Text="Supplier Id" VerticalAlignment="Center" Margin="0,0,10,10"/>
+            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SupplierId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" Height="30"/>
+
+            <TextBlock Grid.Row="4" Text="Material Id" VerticalAlignment="Center" Margin="0,0,10,10"/>
+            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding MaterialId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" Height="30"/>
+
+            <TextBlock Grid.Row="5" Text="Direction" VerticalAlignment="Center" Margin="0,0,10,10"/>
+            <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding DirectionTypes}" SelectedItem="{Binding DirectionType}" Margin="0,0,0,10" Height="30"/>
+
+            <TextBlock Grid.Row="6" Text="Driver Name" VerticalAlignment="Center" Margin="0,0,10,10"/>
+            <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding DriverName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" Height="30"/>
+
+            <TextBlock Grid.Row="7" Text="Remarks" VerticalAlignment="Top" Margin="0,0,10,10"/>
+            <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Remarks, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" Height="80" AcceptsReturn="True"/>
+
+            <StackPanel Grid.Row="8" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,10,0,10">
+                <CheckBox Content="Manual Weight Entry" IsChecked="{Binding IsManualEntry}" Margin="0,0,20,0"/>
+                <CheckBox Content="Auto Print 1st Weight" IsChecked="{Binding AutoPrintFirstWeight}" Margin="0,0,20,0"/>
+                <CheckBox Content="Capture Snapshots" IsChecked="{Binding CaptureSnapshots}"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="9" Grid.ColumnSpan="2" Orientation="Horizontal">
+                <TextBlock Text="Manual Weight" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBox Width="120" Height="30" Text="{Binding ManualWeight, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,20,0"/>
+                <Button Content="Save 1st Weight" Width="150" Height="34" Command="{Binding SaveCommand}"/>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

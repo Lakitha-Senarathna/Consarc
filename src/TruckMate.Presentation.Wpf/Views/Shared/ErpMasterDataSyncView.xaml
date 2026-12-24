@@ -1,0 +1,204 @@
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Shared.ErpMasterDataSyncView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="14"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="14"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Header & Action Row -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="ERP Master Data Sync"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                <TextBlock Text="{Binding SummaryText}"
+                           Margin="0,4,0,0"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           FontSize="14"/>
+            </StackPanel>
+
+            <Button Grid.Column="1"
+                    Content="Preview Suppliers"
+                    Width="150"
+                    Height="36"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Command="{Binding PreviewSuppliersCommand}"/>
+
+            <Button Grid.Column="3"
+                    Content="Preview Materials"
+                    Width="150"
+                    Height="36"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Command="{Binding PreviewMaterialsCommand}"/>
+
+            <Button Grid.Column="5"
+                    Content="Commit"
+                    Width="110"
+                    Height="36"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Command="{Binding CommitCommand}"/>
+
+            <Button Grid.Column="7"
+                    Content="Cancel Preview"
+                    Width="130"
+                    Height="36"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Command="{Binding CancelPreviewCommand}"/>
+        </Grid>
+
+        <!-- Info Cards Row + Action Buttons (No card wrapper around buttons) -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <!-- 4 Info Cards: Run, Type, Rows, Conflicts -->
+                <ColumnDefinition Width="1*" MinWidth="130"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="1*" MinWidth="130"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="1*" MinWidth="130"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="1*" MinWidth="130"/>
+                <ColumnDefinition Width="16"/>
+                <!-- Buttons aligned to the right, flex row, vertically centered -->
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Card 1: Run -->
+            <Border Grid.Column="0" Style="{StaticResource OperatorCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Run" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBlock Text="{Binding CurrentSyncRunId}" Style="{StaticResource OperatorValueStyle}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 2: Type -->
+            <Border Grid.Column="2" Style="{StaticResource OperatorCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Type" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBlock Text="{Binding CurrentType}" Style="{StaticResource OperatorValueStyle}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 3: Rows -->
+            <Border Grid.Column="4" Style="{StaticResource OperatorCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Rows" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBlock Text="{Binding PreviewItems.Count}" Style="{StaticResource OperatorValueStyle}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Card 4: Conflicts -->
+            <Border Grid.Column="6" Style="{StaticResource OperatorCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Conflicts" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBlock Text="{Binding HasUnresolvedConflicts}" Style="{StaticResource OperatorValueStyle}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Clean Buttons Container: No card wrapper, gap: 8px, height 36px, vertically centered -->
+            <StackPanel Grid.Column="8"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <Button Content="Refresh History"
+                        Height="36"
+                        Padding="14,0"
+                        Margin="0,0,8,0"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding RefreshHistoryCommand}"/>
+
+                <Button Content="View Details"
+                        Height="36"
+                        Padding="14,0"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding ViewDetailsCommand}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Tabs / Data Content -->
+        <TabControl Grid.Row="4">
+            <TabItem Header="Preview">
+                <DataGrid Style="{StaticResource OperatorDataGridStyle}"
+                          ItemsSource="{Binding PreviewItems}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="False"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="#" Binding="{Binding SourceIndex}" Width="60" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Action" Binding="{Binding ProposedAction}" Width="110" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="ERP Code" Binding="{Binding Code}" Width="120" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="ERP Name" Binding="{Binding Name}" Width="190" IsReadOnly="True"/>
+                        <DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}" Width="80" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Existing Name" Binding="{Binding ExistingName}" Width="180" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Existing Source" Binding="{Binding ExistingSource}" Width="120" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="*" IsReadOnly="True"/>
+                        <DataGridTemplateColumn Header="Conflict Resolution" Width="220">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox ItemsSource="{Binding DataContext.ResolutionOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              SelectedItem="{Binding Resolution, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              IsEnabled="{Binding HasConflict}"
+                                              Visibility="{Binding IsConflictResolutionVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                              Height="34"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+
+            <TabItem Header="History">
+                <DataGrid Style="{StaticResource OperatorDataGridStyle}"
+                          ItemsSource="{Binding HistoryItems}"
+                          SelectedItem="{Binding SelectedHistory, Mode=TwoWay}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Run ID" Binding="{Binding SyncRunId}" Width="80"/>
+                        <DataGridTextColumn Header="Type" Binding="{Binding MasterDataType}" Width="90"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="150"/>
+                        <DataGridTextColumn Header="Started" Binding="{Binding StartedAtUtc}" Width="150"/>
+                        <DataGridTextColumn Header="Completed" Binding="{Binding CompletedAtUtc}" Width="150"/>
+                        <DataGridTextColumn Header="User" Binding="{Binding StartedBy}" Width="120"/>
+                        <DataGridTextColumn Header="Received" Binding="{Binding ReceivedCount}" Width="80"/>
+                        <DataGridTextColumn Header="Inserted" Binding="{Binding InsertedCount}" Width="80"/>
+                        <DataGridTextColumn Header="Updated" Binding="{Binding UpdatedCount}" Width="80"/>
+                        <DataGridTextColumn Header="Inactive" Binding="{Binding DeactivatedCount}" Width="80"/>
+                        <DataGridTextColumn Header="Conflicts" Binding="{Binding ConflictCount}" Width="80"/>
+                        <DataGridTextColumn Header="Invalid" Binding="{Binding InvalidCount}" Width="80"/>
+                        <DataGridTextColumn Header="Skipped" Binding="{Binding SkippedCount}" Width="80"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+
+            <TabItem Header="Response Preview">
+                <TextBox Text="{Binding DetailsText}"
+                          AcceptsReturn="True"
+                          AcceptsTab="True"
+                          IsReadOnly="True"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Auto"
+                          TextWrapping="NoWrap"
+                          FontFamily="Consolas"
+                          FontSize="13"/>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

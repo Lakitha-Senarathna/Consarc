@@ -1,0 +1,392 @@
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Admin.AdminDashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <!-- Stat Tile Style (Shared, uniform height 88px, padding 16px 20px) -->
+        <Style x:Key="AdminStatTileStyle" TargetType="Border" BasedOn="{StaticResource OperatorCardStyle}">
+            <Setter Property="Height" Value="88"/>
+            <Setter Property="Padding" Value="20,16"/>
+            <Setter Property="Margin" Value="0"/>
+        </Style>
+
+        <!-- Bottom Panel Inner Content Border -->
+        <Style x:Key="AdminInsightInnerBoxStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="MinHeight" Value="180"/>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Page Scrollable Column with 24px bottom padding so bottom row is never cut off -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="24,20,24,28">
+            <Grid.RowDefinitions>
+                <!-- 0: Header -->
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="16"/>
+                <!-- 2: 5 Summary Stat Tiles -->
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="16"/>
+                <!-- 4: Quick Actions -->
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="16"/>
+                <!-- 6: Lower Dashboard Area (Operational Insight & Live Status) -->
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 1. Header Card -->
+            <Border Grid.Row="0"
+                    Style="{StaticResource OperatorCardStyle}"
+                    Padding="22,18"
+                    Margin="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Admin Dashboard"
+                                   FontSize="28"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+
+                        <TextBlock Text="Overview of weighbridge operations, daily activity and operator performance."
+                                   Margin="0,4,0,0"
+                                   FontSize="14"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+
+                    <Border Grid.Column="1"
+                            Background="{DynamicResource AccentSoftBrush}"
+                            CornerRadius="16"
+                            Padding="14,8"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="Operations Overview"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 2. Summary Tiles: 5 Equal Columns with identical height, padding and radius -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Tile 1: Total Transactions -->
+                <Border Grid.Column="0" Style="{StaticResource AdminStatTileStyle}">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Total Transactions" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <TextBlock Text="{Binding TotalTransactions}"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   Margin="0,2,0,0"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tile 2: Pending -->
+                <Border Grid.Column="2" Style="{StaticResource AdminStatTileStyle}">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Pending" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <TextBlock Text="{Binding PendingCount}"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   Margin="0,2,0,0"
+                                   Foreground="{DynamicResource WarningBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tile 3: Completed -->
+                <Border Grid.Column="4" Style="{StaticResource AdminStatTileStyle}">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Completed" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <TextBlock Text="{Binding CompletedCount}"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   Margin="0,2,0,0"
+                                   Foreground="{DynamicResource SuccessBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tile 4: Today -->
+                <Border Grid.Column="6" Style="{StaticResource AdminStatTileStyle}">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Today" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <TextBlock Text="{Binding TodayCount}"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   Margin="0,2,0,0"
+                                   Foreground="{DynamicResource AccentBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tile 5: Operators (Unified with other tiles) -->
+                <Border Grid.Column="8" Style="{StaticResource AdminStatTileStyle}">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Operators" Style="{StaticResource OperatorLabelStyle}" FontSize="12"/>
+                        <TextBlock Text="{Binding TotalOperators}"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   Margin="0,2,0,0"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 3. Quick Actions Card -->
+            <Border Grid.Row="4"
+                    Style="{StaticResource OperatorCardStyle}"
+                    Padding="22,18"
+                    Margin="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Quick Actions"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Style="{StaticResource OperatorValueStyle}"/>
+
+                        <TextBlock Text="Refresh the latest system numbers and keep the dashboard current."
+                                   Margin="0,4,0,0"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextMutedBrush}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                        <Button Content="Refresh"
+                                Width="120"
+                                Height="40"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding RefreshCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 4. Lower Dashboard Area: Operational Insight & Live Status (1.4fr : 1fr, min-height 260px) -->
+            <Grid Grid.Row="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.4*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1.0*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Panel: Operational Insight -->
+                <Border Grid.Column="0"
+                        Style="{StaticResource OperatorCardStyle}"
+                        MinHeight="260"
+                        Padding="22,18"
+                        Margin="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <!-- Card Header -->
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="16"/>
+                            <!-- Card Content (min-height 180px, stretches) -->
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0"
+                                   Text="Operational Insight"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Style="{StaticResource OperatorValueStyle}"/>
+
+                        <Border Grid.Row="2"
+                                Style="{StaticResource AdminInsightInnerBoxStyle}">
+                            <Grid>
+                                <!-- Content -->
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="System Summary"
+                                               FontSize="15"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                                    <TextBlock Margin="0,8,0,0"
+                                               Text="Use this dashboard to monitor transaction flow, operator activity and current pending workload."
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextMutedBrush}"/>
+
+                                    <TextBlock Margin="0,12,0,0"
+                                               Text="Recommended focus:"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                                    <TextBlock Margin="0,6,0,0"
+                                               Text="• Review pending transactions regularly"
+                                               Foreground="{DynamicResource TextMutedBrush}"/>
+
+                                    <TextBlock Margin="0,4,0,0"
+                                               Text="• Check daily volume against expected load"
+                                               Foreground="{DynamicResource TextMutedBrush}"/>
+
+                                    <TextBlock Margin="0,4,0,0"
+                                               Text="• Ensure operator count matches active shift needs"
+                                               Foreground="{DynamicResource TextMutedBrush}"/>
+                                </StackPanel>
+
+                                <!-- Empty state fallback if total transactions = 0 -->
+                                <Border HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        IsHitTestVisible="False">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding TotalTransactions}" Value="0">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="📊" FontSize="24" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                        <TextBlock Text="No insights available yet"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Right Panel: Live Status -->
+                <Border Grid.Column="2"
+                        Style="{StaticResource OperatorCardStyle}"
+                        MinHeight="260"
+                        Padding="22,18"
+                        Margin="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <!-- Card Header -->
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="16"/>
+                            <!-- Card Content (min-height 180px, stretches) -->
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0"
+                                   Text="Live Status"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   Style="{StaticResource OperatorValueStyle}"/>
+
+                        <Border Grid.Row="2"
+                                Style="{StaticResource AdminInsightInnerBoxStyle}">
+                            <Grid>
+                                <!-- Status Items -->
+                                <StackPanel VerticalAlignment="Center">
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Text="Pending Workload"
+                                                   FontSize="13"
+                                                   Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding PendingCount}"
+                                                   FontSize="16"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource WarningBrush}"/>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Text="Completed Today"
+                                                   FontSize="13"
+                                                   Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding TodayCount}"
+                                                   FontSize="16"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource SuccessBrush}"/>
+                                    </Grid>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Text="Registered Operators"
+                                                   FontSize="13"
+                                                   Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding TotalOperators}"
+                                                   FontSize="16"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource AccentBrush}"/>
+                                    </Grid>
+                                </StackPanel>
+
+                                <!-- Empty state fallback if total transactions = 0 and total operators = 0 -->
+                                <Border HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        IsHitTestVisible="False">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding TotalTransactions}" Value="0"/>
+                                                        <Condition Binding="{Binding TotalOperators}" Value="0"/>
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock Text="⚡" FontSize="24" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                        <TextBlock Text="No live status data"
+                                                   FontSize="13"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

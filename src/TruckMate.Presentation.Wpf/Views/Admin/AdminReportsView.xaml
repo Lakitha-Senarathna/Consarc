@@ -1,0 +1,277 @@
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Admin.AdminReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  CanContentScroll="False">
+        <Grid Margin="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0"
+                    Style="{StaticResource OperatorCardStyle}"
+                    Padding="18">
+                <StackPanel>
+                    <TextBlock Text="Reports"
+                               FontSize="26"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                    <TextBlock Text="Generate operational reports and export filtered results."
+                               Margin="0,4,0,0"
+                               FontSize="13"
+                               Foreground="{DynamicResource TextMutedBrush}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="2"
+                    Style="{StaticResource OperatorCardStyle}"
+                    Padding="14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.05*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="1.05*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="1.05*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="1.05*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="145"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="From Date" Style="{StaticResource OperatorLabelStyle}"/>
+                        <DatePicker SelectedDate="{Binding FromDate}" Height="34"/>
+
+                        <TextBlock Text="Supplier" Margin="0,8,0,0" Style="{StaticResource OperatorLabelStyle}"/>
+                        <ComboBox ItemsSource="{Binding Suppliers}"
+                                  SelectedItem="{Binding SelectedSupplier}"
+                                  DisplayMemberPath="Name"
+                                  Height="34"/>
+
+                        <TextBlock Text="Report Type" Margin="0,8,0,0" Style="{StaticResource OperatorLabelStyle}"/>
+                        <ComboBox ItemsSource="{Binding ReportTypes}"
+                                  SelectedItem="{Binding SelectedReportType}"
+                                  Height="34"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="To Date" Style="{StaticResource OperatorLabelStyle}"/>
+                        <DatePicker SelectedDate="{Binding ToDate}" Height="34"/>
+
+                        <TextBlock Text="Material" Margin="0,8,0,0" Style="{StaticResource OperatorLabelStyle}"/>
+                        <ComboBox ItemsSource="{Binding Materials}"
+                                  SelectedItem="{Binding SelectedMaterial}"
+                                  DisplayMemberPath="Name"
+                                  Height="34"/>
+
+                        <TextBlock Text="Status" Margin="0,8,0,0" Style="{StaticResource OperatorLabelStyle}"/>
+                        <ComboBox ItemsSource="{Binding StatusList}"
+                                  SelectedItem="{Binding SelectedStatus}"
+                                  Height="34"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Vehicle Number" Style="{StaticResource OperatorLabelStyle}"/>
+                        <TextBox Text="{Binding VehicleNumber, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource OperatorTextBoxStyle}"
+                                 Height="34"/>
+
+                        <TextBlock Text="Transporter" Margin="0,8,0,0" Style="{StaticResource OperatorLabelStyle}"/>
+                        <ComboBox ItemsSource="{Binding Transporters}"
+                                  SelectedItem="{Binding SelectedTransporter}"
+                                  DisplayMemberPath="Name"
+                                  Height="34"/>
+
+                        <TextBlock Text="Direction" Margin="0,8,0,0" Style="{StaticResource OperatorLabelStyle}"/>
+                        <ComboBox ItemsSource="{Binding DirectionTypes}"
+                                  SelectedItem="{Binding SelectedDirectionType}"
+                                  Height="34"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="6">
+                        <TextBlock Text="Direction Sub Type" Style="{StaticResource OperatorLabelStyle}"/>
+                        <ComboBox ItemsSource="{Binding FilteredDirectionOptions}"
+                                  SelectedItem="{Binding SelectedDirectionOption}"
+                                  DisplayMemberPath="Name"
+                                  Height="34"/>
+
+                        <TextBlock Text="Operator" Margin="0,8,0,0" Style="{StaticResource OperatorLabelStyle}"/>
+                        <ComboBox ItemsSource="{Binding Operators}"
+                                  SelectedItem="{Binding SelectedOperator}"
+                                  DisplayMemberPath="Name"
+                                  Height="34"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="8"
+                                VerticalAlignment="Bottom">
+                        <Button Content="Search"
+                                Height="38"
+                                Margin="0,0,0,7"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding SearchCommand}"/>
+
+                        <Button Content="Export PDF"
+                                Height="38"
+                                Margin="0,0,0,7"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding ExportPdfCommand}"/>
+
+                        <Button Content="Clear"
+                                Height="38"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding ClearCommand}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <UniformGrid Grid.Row="4" Columns="7">
+                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Margin="0,0,8,0" Padding="16,10">
+                    <StackPanel>
+                        <TextBlock Text="Total Records" Style="{StaticResource OperatorLabelStyle}"/>
+                        <TextBlock Text="{Binding TotalRecords}" FontSize="21" FontWeight="Bold"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Margin="0,0,8,0" Padding="16,10">
+                    <StackPanel>
+                        <TextBlock Text="Pending" Style="{StaticResource OperatorLabelStyle}"/>
+                        <TextBlock Text="{Binding PendingCount}"
+                                   FontSize="21"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource WarningBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Margin="0,0,8,0" Padding="16,10">
+                    <StackPanel>
+                        <TextBlock Text="Completed" Style="{StaticResource OperatorLabelStyle}"/>
+                        <TextBlock Text="{Binding CompletedCount}"
+                                   FontSize="21"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource SuccessBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Margin="0,0,8,0" Padding="16,10">
+                    <StackPanel>
+                        <TextBlock Text="Cancelled" Style="{StaticResource OperatorLabelStyle}"/>
+                        <TextBlock Text="{Binding CancelledCount}"
+                                   FontSize="21"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource DangerBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Padding="16,10">
+                    <StackPanel>
+                        <TextBlock Text="Scale Net" Style="{StaticResource OperatorLabelStyle}"/>
+                        <TextBlock Text="{Binding TotalScaleNetWeight, StringFormat={}{0:0} kg}"
+                                   FontSize="21"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource LiveWeightBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Padding="16,10">
+                    <StackPanel>
+                        <TextBlock Text="Bag Deduction" Style="{StaticResource OperatorLabelStyle}"/>
+                        <TextBlock Text="{Binding TotalBagDeduction, StringFormat={}{0:0.###} kg}"
+                                   FontSize="21"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource WarningBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Padding="16,10">
+                    <StackPanel>
+                        <TextBlock Text="Final Net" Style="{StaticResource OperatorLabelStyle}"/>
+                        <TextBlock Text="{Binding TotalFinalNetWeight, StringFormat={}{0:0.###} kg}"
+                                   FontSize="21"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource SuccessBrush}"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Border Grid.Row="6"
+                    Style="{StaticResource OperatorCardStyle}"
+                    Padding="14"
+                    MinHeight="360"
+                    Margin="0,0,0,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="8"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel>
+                        <TextBlock Text="Filtered Results"
+                                   FontSize="18"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   DockPanel.Dock="Left"/>
+
+                        <TextBlock Text="{Binding TotalRecords, StringFormat={}{0} record(s) found}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Right"
+                                   DockPanel.Dock="Right"/>
+                    </DockPanel>
+
+                    <DataGrid Grid.Row="2"
+                              ItemsSource="{Binding Items}"
+                              AutoGenerateColumns="False"
+                              Style="{StaticResource OperatorDataGridStyle}"
+                              Height="320"
+                              MinHeight="280"
+                              RowHeight="36"
+                              HeadersVisibility="Column"
+                              IsReadOnly="True"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              EnableRowVirtualization="True"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Ticket" Binding="{Binding TransactionNumber}" Width="120"/>
+                            <DataGridTextColumn Header="Vehicle" Binding="{Binding VehicleNumber}" Width="120"/>
+                            <DataGridTextColumn Header="PO Number" Binding="{Binding PurchaseOrderNumber}" Width="125"/>
+                            <DataGridTextColumn Header="Direction" Binding="{Binding DirectionDisplayValue}" Width="95"/>
+                            <DataGridTextColumn Header="Sub Type" Binding="{Binding DirectionOptionDisplayName}" Width="150"/>
+                            <DataGridTextColumn Header="Supplier" Binding="{Binding SupplierDisplayName}" Width="160"/>
+                            <DataGridTextColumn Header="Material" Binding="{Binding MaterialDisplayName}" Width="160"/>
+                            <DataGridTextColumn Header="Transporter" Binding="{Binding TransporterDisplayName}" Width="160"/>
+                            <DataGridTextColumn Header="Driver" Binding="{Binding DriverDisplayName}" Width="150"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="110"/>
+                            <DataGridTextColumn Header="1st Weight" Binding="{Binding FirstWeight, StringFormat={}{0:0} kg}" Width="115"/>
+                            <DataGridTextColumn Header="2nd Weight" Binding="{Binding SecondWeight, StringFormat={}{0:0} kg}" Width="115"/>
+                            <DataGridTextColumn Header="Bag Count" Binding="{Binding BagCount}" Width="95"/>
+                            <DataGridTextColumn Header="Bag Unit" Binding="{Binding BagUnitWeightGrams, StringFormat={}{0:0.###} g}" Width="95"/>
+                            <DataGridTextColumn Header="Bag Deduction" Binding="{Binding BagDeductionDisplay, StringFormat={}{0:0.###} kg}" Width="120"/>
+                            <DataGridTextColumn Header="Scale Net" Binding="{Binding ScaleNetWeightDisplay, StringFormat={}{0:0} kg}" Width="115"/>
+                            <DataGridTextColumn Header="Final Net" Binding="{Binding FinalNetWeightDisplay, StringFormat={}{0:0.###} kg}" Width="115"/>
+                            <DataGridTextColumn Header="Date / Time" Binding="{Binding FirstWeightDateTimeUtc, StringFormat={}{0:dd-MM-yyyy HH:mm}}" Width="160"/>
+                            <DataGridTextColumn Header="2nd Date / Time" Binding="{Binding SecondWeightDateTimeUtc, StringFormat={}{0:dd-MM-yyyy HH:mm}}" Width="160"/>
+                            <DataGridTextColumn Header="1st Remark" Binding="{Binding FirstWeightRemarkDisplay}" Width="180"/>
+                            <DataGridTextColumn Header="2nd Remark" Binding="{Binding SecondWeightRemarkDisplay}" Width="180"/>
+                            <DataGridTextColumn Header="Operator" Binding="{Binding OperatorDisplayName}" Width="140"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

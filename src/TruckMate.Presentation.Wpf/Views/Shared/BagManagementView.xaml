@@ -1,0 +1,613 @@
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Shared.BagManagementView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:TruckMate.Presentation.Wpf.ViewModels.Shared"
+             MinHeight="520"
+             Focusable="True"
+             PreviewKeyDown="UserControl_PreviewKeyDown">
+
+    <UserControl.Resources>
+        <!-- Modal Close Button Style (height 32px, padding 0 14px, font-size 13px, width auto) -->
+        <Style x:Key="ModalCloseButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="#F1F5F9"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="border" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Header Style with Wrapping support and clean padding -->
+        <Style x:Key="TableHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="8,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridColumnHeader">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="Wrap"/>
+                                        <Setter Property="TextTrimming" Value="None"/>
+                                        <Setter Property="LineHeight" Value="15"/>
+                                        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Centered Header Style -->
+        <Style x:Key="CenterTableHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource TableHeaderStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Cell Text Styles -->
+        <Style x:Key="DataGridTextLeftStyle" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <Style x:Key="DataGridCodeStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridTextLeftStyle}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+
+        <!-- Square Pencil Edit Icon Button Style (28x28) -->
+        <Style x:Key="PencilIconButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <TextBlock Text="&#x270E;"
+                                       FontSize="13"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="border" Property="Opacity" Value="0.75"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.5"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Action Button Secondary Style (Height 28, Padding 0 10, Auto width) -->
+        <Style x:Key="ActionSmallSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+
+        <!-- Action Button Primary Style (Height 28, Padding 0 10, Auto width) -->
+        <Style x:Key="ActionSmallPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+
+        <!-- Activate Button Style: shows only when IsActive == False -->
+        <Style x:Key="ActivateButtonStyle" TargetType="Button" BasedOn="{StaticResource ActionSmallPrimaryButtonStyle}">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="False">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Deactivate Button Style: shows only when IsActive == True -->
+        <Style x:Key="DeactivateButtonStyle" TargetType="Button" BasedOn="{StaticResource ActionSmallSecondaryButtonStyle}">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1. HEADER LAYOUT (Flex / Space-between, no overlap) -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left side: Title and Subtitle stacked normally -->
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="Bag Management"
+                           FontSize="26"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                <TextBlock Text="{Binding ActiveBagSummary}"
+                           Margin="0,4,0,0"
+                           FontSize="13"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </StackPanel>
+
+            <!-- Right side: Badge pill, Refresh button, New Bag button -->
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                
+                <!-- Status / Loaded count badge pill (white-space: nowrap, non-overlapping) -->
+                <Border Background="{DynamicResource SurfaceSoftBrush}"
+                        BorderBrush="{DynamicResource BorderBrushDefault}"
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        Padding="12,6"
+                        Margin="0,0,10,0"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StatusMessage}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                </Border>
+
+                <!-- Refresh Button -->
+                <Button Content="Refresh"
+                        MinWidth="90"
+                        Height="36"
+                        Margin="0,0,8,0"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding LoadCommand}"/>
+
+                <!-- New Bag Button -->
+                <Button Content="New Bag"
+                        MinWidth="100"
+                        Height="36"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Command="{Binding NewCommand}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- SEARCH BAR CARD -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource SurfaceAltBrush}"
+                BorderBrush="{DynamicResource BorderBrushDefault}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="12"
+                Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBox Grid.Column="0"
+                         Height="36"
+                         Margin="0,0,10,0"
+                         Style="{StaticResource OperatorTextBoxStyle}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+
+                <CheckBox Grid.Column="1"
+                          Content="Include inactive"
+                          VerticalAlignment="Center"
+                          Margin="0,0,14,0"
+                          Foreground="{DynamicResource TextPrimaryBrush}"
+                          IsChecked="{Binding IncludeInactive}"/>
+
+                <Button Grid.Column="2"
+                        Content="Search"
+                        MinWidth="90"
+                        Height="36"
+                        Margin="0,0,8,0"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Command="{Binding SearchCommand}"/>
+
+                <Button Grid.Column="3"
+                        Content="Clear"
+                        MinWidth="84"
+                        Height="36"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding ClearSearchCommand}"/>
+            </Grid>
+        </Border>
+
+        <!-- 2. MAIN CONTENT (FULL-WIDTH CARD WITH DATAGRID) -->
+        <Border Grid.Row="2"
+                Style="{StaticResource OperatorCardStyle}"
+                Margin="0">
+            <Grid>
+                <!-- DataGrid with full width, vertical scroll ONLY, NO horizontal scroll -->
+                    <DataGrid ItemsSource="{Binding Bags}"
+                              SelectedItem="{Binding SelectedBag}"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              IsReadOnly="True"
+                              HeadersVisibility="Column"
+                              ColumnHeaderStyle="{StaticResource TableHeaderStyle}"
+                              Style="{StaticResource OperatorDataGridStyle}"
+                              ScrollViewer.CanContentScroll="True"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto"
+                              RowHeight="44"
+                              HorizontalAlignment="Stretch">
+                        <DataGrid.Columns>
+                            <!-- Code: 10% -->
+                            <DataGridTextColumn Header="Code"
+                                                Binding="{Binding Code}"
+                                                Width="10*"
+                                                ElementStyle="{StaticResource DataGridCodeStyle}"/>
+
+                            <!-- Name: 16% -->
+                            <DataGridTextColumn Header="Name"
+                                                Binding="{Binding Name}"
+                                                Width="16*"
+                                                ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                            <!-- Tare Weight (g): 11% with tooltip and wrapping header -->
+                            <DataGridTemplateColumn Width="11*">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="Tare (g)"
+                                               ToolTip="Tare Weight (g)"
+                                               TextWrapping="Wrap"/>
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding UnitWeightGramsText}"
+                                                   Style="{StaticResource DataGridTextLeftStyle}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <!-- Max / Unit Weight (kg): 11% with tooltip and wrapping header -->
+                            <DataGridTemplateColumn Width="11*">
+                                <DataGridTemplateColumn.Header>
+                                    <TextBlock Text="Max (kg)"
+                                               ToolTip="Max Weight (kg)"
+                                               TextWrapping="Wrap"/>
+                                </DataGridTemplateColumn.Header>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding UnitWeightKilogramsText}"
+                                                   Style="{StaticResource DataGridTextLeftStyle}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <!-- Status: 9% -->
+                            <DataGridTemplateColumn Header="Status"
+                                                    Width="9*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="12"
+                                                Padding="7,3"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#F1F5F9"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                            <Setter Property="Background" Value="#E6F7ED"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock FontSize="12" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="Inactive"/>
+                                                        <Setter Property="Foreground" Value="#64748B"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                <Setter Property="Text" Value="Active"/>
+                                                                <Setter Property="Foreground" Value="#1F9D57"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <!-- Usage: 9% -->
+                            <DataGridTextColumn Header="Usage"
+                                                Binding="{Binding UsedText}"
+                                                Width="9*"
+                                                ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                            <!-- Updated: 14% -->
+                            <DataGridTextColumn Header="Updated"
+                                                Binding="{Binding LastModifiedAtUtc, StringFormat={}{0:yyyy-MM-dd HH:mm}}"
+                                                Width="14*"
+                                                ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                            <!-- Actions: 20% (Pencil edit square icon, single status button Activate/Deactivate, Delete) -->
+                            <DataGridTemplateColumn Header="Actions"
+                                                    HeaderStyle="{StaticResource CenterTableHeaderStyle}"
+                                                    Width="20*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate DataType="{x:Type vm:BagListItemViewModel}">
+                                        <StackPanel Orientation="Horizontal"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center">
+                                            <!-- Pencil Icon Edit Button (28px square) -->
+                                            <Button Style="{StaticResource PencilIconButtonStyle}"
+                                                    ToolTip="Edit Bag"
+                                                    AutomationProperties.Name="Edit Bag"
+                                                    Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+
+                                            <!-- Activate Button (Shown only when Inactive) -->
+                                            <Button Content="Activate"
+                                                    Style="{StaticResource ActivateButtonStyle}"
+                                                    ToolTip="Activate Bag"
+                                                    AutomationProperties.Name="Activate Bag"
+                                                    Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.ActivateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+
+                                            <!-- Deactivate Button (Replaces "Off", shown only when Active) -->
+                                            <Button Content="Deactivate"
+                                                    Style="{StaticResource DeactivateButtonStyle}"
+                                                    ToolTip="Deactivate Bag"
+                                                    AutomationProperties.Name="Deactivate Bag"
+                                                    Margin="0,0,6,0"
+                                                    Command="{Binding DataContext.DeactivateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+
+                                            <!-- Delete Button -->
+                                            <Button Content="Delete"
+                                                    Style="{StaticResource ActionSmallSecondaryButtonStyle}"
+                                                    ToolTip="Delete Bag"
+                                                    AutomationProperties.Name="Delete Bag"
+                                                    Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Empty State Overlay Row -->
+                    <Border HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Padding="30"
+                            Background="Transparent"
+                            IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Bags.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border Width="56"
+                                    Height="56"
+                                    CornerRadius="28"
+                                    Background="{DynamicResource SurfaceSoftBrush}"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,0,0,12">
+                                <TextBlock Text="&#x1F6D2;"
+                                           FontSize="24"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="No bags found."
+                                       FontSize="15"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+        <!-- 3. MODAL DIALOG OVERLAY (Centered, dimmed backdrop, Supplier Details styling) -->
+        <Grid Grid.Row="0"
+              Grid.RowSpan="3"
+              Margin="-10"
+              Visibility="{Binding IsEditorOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <!-- Semi-transparent Backdrop (Esc or click to close) -->
+            <Border Background="#660F172A"
+                    MouseDown="Backdrop_MouseDown"/>
+
+            <!-- Modal Card (Centered, compact size: max-width 600, max-height 650 / 80vh, fixed footer) -->
+            <Border Width="500"
+                    MaxWidth="600"
+                    MaxHeight="650"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrushDefault}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Effect="{StaticResource SoftShadowEffect}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Modal Header: Title left, Close right (same as Supplier Details) -->
+                    <DockPanel Grid.Row="0" Margin="0,0,0,20">
+                        <TextBlock Text="{Binding EditorTitle}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center"
+                                   DockPanel.Dock="Left"/>
+
+                        <Button Content="Close"
+                                Style="{StaticResource ModalCloseButtonStyle}"
+                                ToolTip="Close"
+                                AutomationProperties.Name="Close"
+                                Command="{Binding CancelEditCommand}"
+                                DockPanel.Dock="Right"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"/>
+                    </DockPanel>
+
+                    <!-- Modal Body (Scrollable if content overflows) -->
+                    <ScrollViewer Grid.Row="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,4,0">
+                            <!-- Code Field -->
+                            <TextBlock Text="Code" Style="{StaticResource OperatorLabelStyle}"/>
+                            <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding CanEditCodeAndWeight}"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Height="44"/>
+
+                            <!-- Name Field -->
+                            <TextBlock Text="Name"
+                                       Margin="0,12,0,0"
+                                       Style="{StaticResource OperatorLabelStyle}"/>
+                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Height="44"/>
+
+                            <!-- Unit Weight (grams) Field -->
+                            <TextBlock Text="Unit Weight (grams)"
+                                       Margin="0,12,0,0"
+                                       Style="{StaticResource OperatorLabelStyle}"/>
+                            <TextBox Text="{Binding UnitWeightGramsText, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding CanEditCodeAndWeight}"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Height="44"/>
+
+                            <!-- Error Message -->
+                            <TextBlock Text="{Binding ErrorMessage}"
+                                       Foreground="{DynamicResource DangerBrush}"
+                                       FontSize="12"
+                                       Margin="2,8,0,0"
+                                       TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ErrorMessage}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ErrorMessage}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Fixed Footer Buttons: Cancel and Save (Always visible at bottom) -->
+                    <Grid Grid.Row="2" Margin="0,22,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0"
+                                Content="Cancel"
+                                Height="44"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding CancelEditCommand}"/>
+
+                        <Button Grid.Column="2"
+                                Content="Save"
+                                Height="44"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding SaveCommand}"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

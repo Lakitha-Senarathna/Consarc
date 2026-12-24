@@ -1,0 +1,1022 @@
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.SuperAdmin.SuperAdminGatePassErpView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:TruckMate.Presentation.Wpf.ViewModels.SuperAdmin"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <!-- Segmented tabs (same look as the shared ERP Sync Monitor) -->
+        <Style x:Key="GpTabItemStyle" TargetType="TabItem">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabBorder"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Margin="0,0,6,0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              ContentSource="Header"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsSelected" Value="False"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="GpTabControlStyle" TargetType="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0,8,0,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0"
+                                    BorderBrush="{DynamicResource BorderBrushDefault}"
+                                    BorderThickness="0,0,0,1"
+                                    Padding="0,0,0,6">
+                                <TabPanel IsItemsHost="True"/>
+                            </Border>
+                            <ContentPresenter Grid.Row="1"
+                                              Margin="{TemplateBinding Padding}"
+                                              ContentSource="SelectedContent"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Inputs -->
+        <Style x:Key="GpFieldBoxStyle" TargetType="TextBox" BasedOn="{StaticResource OperatorTextBoxStyle}">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="10,4"/>
+        </Style>
+
+        <Style x:Key="GpCellBoxStyle" TargetType="TextBox" BasedOn="{StaticResource OperatorTextBoxStyle}">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+
+        <Style x:Key="GpMonoBoxStyle" TargetType="TextBox">
+            <Setter Property="FontFamily" Value="Consolas, Cascadia Code, Courier New"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="8"/>
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+        </Style>
+
+        <Style x:Key="GpHintStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <Style x:Key="GpSectionTitleStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+
+        <Style x:Key="GpGridHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="10,8"/>
+        </Style>
+
+        <Style x:Key="GpCellTextStyle" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <!-- Banners -->
+        <Style x:Key="GpMessageBannerStyle" TargetType="Border">
+            <Setter Property="Margin" Value="0,8,0,0"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="#F1F5F9"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding MessageKind}" Value="Error">
+                    <Setter Property="Background" Value="#FEE2E2"/>
+                    <Setter Property="BorderBrush" Value="#FECACA"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MessageKind}" Value="Success">
+                    <Setter Property="Background" Value="#DCFCE7"/>
+                    <Setter Property="BorderBrush" Value="#BBF7D0"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MessageKind}" Value="Info">
+                    <Setter Property="Background" Value="#E0F2FE"/>
+                    <Setter Property="BorderBrush" Value="#BAE6FD"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="GpMessageTextStyle" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#334155"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding MessageKind}" Value="Error">
+                    <Setter Property="Foreground" Value="#991B1B"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MessageKind}" Value="Success">
+                    <Setter Property="Foreground" Value="#166534"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MessageKind}" Value="Info">
+                    <Setter Property="Foreground" Value="#075985"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="GpTestResultTextStyle" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TestResultState}" Value="Success">
+                    <Setter Property="Foreground" Value="#166534"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding TestResultState}" Value="Failure">
+                    <Setter Property="Foreground" Value="#991B1B"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- The fields of one POST mapping (Collection or Dispatch) -->
+        <DataTemplate x:Key="PostMappingFieldsTemplate" DataType="{x:Type vm:GatePassPostMappingEditor}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="Gross weight (first weight)" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+
+                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,10">
+                    <TextBlock Text="Gate Pass property (required)" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding GrossGatePassField, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,10">
+                    <TextBlock Text="Gross weight property (required)" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding GrossWeightField, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,10">
+                    <TextBlock Text="ERP record property (optional)" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding GrossRecordField, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                </StackPanel>
+                <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,10">
+                    <TextBlock Text="Timestamp property (optional)" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding GrossTimestampField, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="3" Grid.ColumnSpan="3" Text="Tare weight (second weight)" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,6,0,8"/>
+
+                <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,0,10">
+                    <TextBlock Text="ERP record property (required)" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding TareRecordField, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                </StackPanel>
+                <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,0,10">
+                    <TextBlock Text="Tare weight property (required)" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding TareWeightField, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                </StackPanel>
+                <StackPanel Grid.Row="5" Grid.Column="0" Margin="0,0,0,4">
+                    <TextBlock Text="Gate Pass property (optional)" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding TareGatePassField, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                </StackPanel>
+                <StackPanel Grid.Row="5" Grid.Column="2" Margin="0,0,0,4">
+                    <TextBlock Text="Timestamp property (optional)" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding TareTimestampField, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding DirtyText}"
+                           Foreground="#B45309"
+                           FontWeight="SemiBold"
+                           FontSize="13"
+                           VerticalAlignment="Center"/>
+                <TextBlock Text="ERP Integration"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+            </DockPanel>
+            <TextBlock Margin="0,4,0,0"
+                       Foreground="{DynamicResource TextMutedBrush}"
+                       FontSize="13"
+                       TextWrapping="Wrap">
+                <Run Text="Gate Pass connection and mapping."/>
+                <Run Text="{Binding ConfigVersionText, Mode=OneWay}" FontWeight="SemiBold"/>
+                <Run Text=". Jobs already queued keep the mapping version they were built with; use &quot;Rebuild with current mapping&quot; in the Sync Monitor tab to apply a new mapping to a stopped job."/>
+            </TextBlock>
+        </StackPanel>
+
+        <!-- Tabs -->
+        <TabControl Grid.Row="1"
+                    x:Name="MainTabs"
+                    Margin="0,6,0,0"
+                    Style="{StaticResource GpTabControlStyle}"
+                    SelectionChanged="MainTabs_SelectionChanged">
+
+            <!-- A. Connection -->
+            <TabItem Header="Connection" Style="{StaticResource GpTabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Border Style="{StaticResource OperatorCardStyle}" Margin="0,4,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,14">
+                                <CheckBox Content="Enable ERP integration"
+                                          IsChecked="{Binding IsEnabled}"
+                                          FontWeight="SemiBold"/>
+                                <TextBlock Text="When this is off, weighing works without a Gate Pass. When it is on, every First Weight needs a Gate Pass verified by the ERP."
+                                           Style="{StaticResource GpHintStyle}"
+                                           Margin="22,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,14">
+                                <TextBlock Text="Base URL" Style="{StaticResource OperatorLabelStyle}"/>
+                                <TextBox Text="{Binding BaseUrl, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource GpFieldBoxStyle}"/>
+                                <TextBlock Text="Example: https://erp.example.com/api/weighbridge/v1. The endpoint paths of the Endpoints tab are added to it."
+                                           Style="{StaticResource GpHintStyle}"
+                                           Margin="0,4,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,14">
+                                <TextBlock Text="API key" Style="{StaticResource OperatorLabelStyle}"/>
+                                <PasswordBox x:Name="ApiKeyPasswordBox"
+                                             Height="36"
+                                             Padding="10,4"
+                                             PasswordChanged="ApiKeyPasswordBox_PasswordChanged"/>
+                                <TextBlock Text="{Binding ApiKeyStatusText}"
+                                           Style="{StaticResource GpHintStyle}"
+                                           FontWeight="SemiBold"
+                                           Margin="0,4,0,0"/>
+                                <CheckBox Content="Remove stored key"
+                                          IsChecked="{Binding ClearApiKey}"
+                                          IsEnabled="{Binding CanClearApiKey}"
+                                          Margin="0,6,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,14">
+                                <TextBlock Text="Connection timeout (seconds, 5 to 120)" Style="{StaticResource OperatorLabelStyle}"/>
+                                <TextBox Text="{Binding Editor.TimeoutSeconds, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource GpFieldBoxStyle}"
+                                         Width="120"
+                                         HorizontalAlignment="Left"/>
+                                <TextBlock Text="API key expiry date (optional)" Style="{StaticResource OperatorLabelStyle}" Margin="0,14,0,6"/>
+                                <DatePicker SelectedDate="{Binding ApiKeyExpiresOn, Mode=TwoWay}"
+                                            Height="36"
+                                            Width="180"
+                                            HorizontalAlignment="Left"/>
+                            </StackPanel>
+
+                            <Border Grid.Row="3" Grid.ColumnSpan="3"
+                                    Margin="0,0,0,14"
+                                    Padding="12,8"
+                                    CornerRadius="8"
+                                    Background="#FEF3C7"
+                                    BorderBrush="#FDE68A"
+                                    BorderThickness="1"
+                                    Visibility="{Binding HasApiKeyExpiryWarning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="{Binding ApiKeyExpiryWarning}"
+                                           TextWrapping="Wrap"
+                                           FontWeight="SemiBold"
+                                           FontSize="13"
+                                           Foreground="#92400E"/>
+                            </Border>
+
+                            <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Orientation="Horizontal">
+                                <Button Content="Test Connection"
+                                        Width="150"
+                                        Height="38"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Command="{Binding TestConnectionCommand}"/>
+                                <TextBlock Text="{Binding TestResultText}"
+                                           Style="{StaticResource GpTestResultTextStyle}"
+                                           Margin="14,0,0,0"
+                                           MaxWidth="700"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="5" Grid.ColumnSpan="3"
+                                       Text="{Binding LastTestText}"
+                                       Style="{StaticResource GpHintStyle}"
+                                       Margin="0,10,0,0"/>
+                        </Grid>
+                    </Border>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- B. Endpoints -->
+            <TabItem Header="Endpoints" Style="{StaticResource GpTabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,4,0,10">
+                        <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Endpoints" Style="{StaticResource GpSectionTitleStyle}"/>
+                                <TextBlock Text="Each path starts with '/' and is added to the Base URL. Ping, lookup and records are read with GET; weights are sent with POST or PUT."
+                                           Style="{StaticResource GpHintStyle}"
+                                           Margin="0,0,0,10"/>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="110"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Endpoint" Style="{StaticResource OperatorLabelStyle}"/>
+                                    <TextBlock Grid.Column="1" Text="Path" Style="{StaticResource OperatorLabelStyle}"/>
+                                    <TextBlock Grid.Column="3" Text="Method" Style="{StaticResource OperatorLabelStyle}"/>
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding Editor.Endpoints}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="170"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="12"/>
+                                                    <ColumnDefinition Width="110"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding Label}"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <TextBox Grid.Column="1"
+                                                         Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource GpFieldBoxStyle}"/>
+                                                <ComboBox Grid.Column="3"
+                                                          Height="36"
+                                                          ItemsSource="{Binding AllowedMethods}"
+                                                          SelectedItem="{Binding Method, Mode=TwoWay}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Query parameters" Style="{StaticResource GpSectionTitleStyle}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Lookup: vehicle parameter" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding Editor.LookupVehicleParameter, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                        <TextBlock Text="Required. Carries the plate number." Style="{StaticResource GpHintStyle}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Record selection parameter" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding Editor.RecordSelectionParameter, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                        <TextBlock Text="Optional. Selects one record when the ERP offers several." Style="{StaticResource GpHintStyle}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Dispatch records: Gate Pass parameter" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding Editor.DispatchRecordsGatePassParameter, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                        <TextBlock Text="Optional. Carries the Gate Pass number." Style="{StaticResource GpHintStyle}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- C. GET response mapping -->
+            <TabItem Header="GET Mapping" Style="{StaticResource GpTabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,4,0,10">
+                        <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Fields read from the lookup response" Style="{StaticResource GpSectionTitleStyle}"/>
+                                <TextBlock Text="A JSON path uses dots and [index], for example data.driver_name or data.records[0].id. Leave an optional path empty when the ERP does not provide the field."
+                                           Style="{StaticResource GpHintStyle}"
+                                           Margin="0,0,0,10"/>
+                                <ItemsControl ItemsSource="{Binding Editor.GetFields}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="170"/>
+                                                    <ColumnDefinition Width="86"/>
+                                                    <ColumnDefinition Width="300"/>
+                                                    <ColumnDefinition Width="14"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding Label}"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                <Border Grid.Column="1"
+                                                        CornerRadius="10"
+                                                        Padding="8,2"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="#F1F5F9"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsRequired}" Value="True">
+                                                                    <Setter Property="Background" Value="#FEF3C7"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding RequirementText}" FontSize="12" FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="#475569"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsRequired}" Value="True">
+                                                                        <Setter Property="Foreground" Value="#92400E"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                                <TextBox Grid.Column="2"
+                                                         Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource GpFieldBoxStyle}"/>
+                                                <TextBlock Grid.Column="4"
+                                                           Text="{Binding Hint}"
+                                                           Style="{StaticResource GpHintStyle}"
+                                                           VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Where the records are" Style="{StaticResource GpSectionTitleStyle}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Root path" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding Editor.RootPath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                        <TextBlock Text="Prefix removed from the paths above when a list of records is read item by item." Style="{StaticResource GpHintStyle}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Records path" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding Editor.RecordsPath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                        <TextBlock Text="Where a list of candidate records lives when the ERP answers with several." Style="{StaticResource GpHintStyle}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Allowed states (comma separated)" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding Editor.AllowedStatesText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                        <TextBlock Text="States that make a Gate Pass usable. Empty accepts every state." Style="{StaticResource GpHintStyle}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Dispatch: several open records (next_weight = select_record) -->
+                                <TextBlock Text="Records listed by the ERP (Dispatch next_weight = select_record)" Style="{StaticResource OperatorLabelStyle}" Margin="0,16,0,6"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Record number (inside a record)" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding Editor.RecordItemNumberPath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Record state (inside a record)" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding Editor.RecordItemStatePath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="States that can take a first weight" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding Editor.SelectableRecordStatesText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                        <TextBlock Text="Other records are shown but cannot be chosen." Style="{StaticResource GpHintStyle}" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- D. POST request mapping -->
+            <TabItem Header="POST Mapping" Style="{StaticResource GpTabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,4,0,10">
+                        <TextBlock Text="Property names of the request bodies. The examples below are built live with sample values from the names on screen."
+                                   Style="{StaticResource GpHintStyle}"
+                                   Margin="8,0,8,0"/>
+
+                        <Border Style="{StaticResource OperatorCardStyle}" Margin="0,8,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Collection" Style="{StaticResource GpSectionTitleStyle}"/>
+                                <ContentControl Content="{Binding Editor.Collection}"
+                                                ContentTemplate="{StaticResource PostMappingFieldsTemplate}"/>
+                                <StackPanel Margin="0,10,0,10">
+                                    <TextBlock Text="Gross response: path of the ERP record number (required, the tare goes to the same record)" Style="{StaticResource OperatorLabelStyle}"/>
+                                    <TextBox Text="{Binding Editor.Collection.RecordNumberResponsePath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                </StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Gross request example" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding CollectionGrossExample, Mode=OneWay}" IsReadOnly="True" Height="64" TextWrapping="Wrap" AcceptsReturn="True" Style="{StaticResource GpMonoBoxStyle}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Tare request example" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding CollectionTareExample, Mode=OneWay}" IsReadOnly="True" Height="64" TextWrapping="Wrap" AcceptsReturn="True" Style="{StaticResource GpMonoBoxStyle}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Dispatch" Style="{StaticResource GpSectionTitleStyle}"/>
+                                <ContentControl Content="{Binding Editor.Dispatch}"
+                                                ContentTemplate="{StaticResource PostMappingFieldsTemplate}"/>
+                                <StackPanel Margin="0,10,0,10">
+                                    <TextBlock Text="Gross response: path of the ERP record number (required, the tare goes to the same record)" Style="{StaticResource OperatorLabelStyle}"/>
+                                    <TextBox Text="{Binding Editor.Dispatch.RecordNumberResponsePath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpFieldBoxStyle}"/>
+                                </StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Gross request example" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding DispatchGrossExample, Mode=OneWay}" IsReadOnly="True" Height="64" TextWrapping="Wrap" AcceptsReturn="True" Style="{StaticResource GpMonoBoxStyle}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Tare request example" Style="{StaticResource OperatorLabelStyle}"/>
+                                        <TextBox Text="{Binding DispatchTareExample, Mode=OneWay}" IsReadOnly="True" Height="64" TextWrapping="Wrap" AcceptsReturn="True" Style="{StaticResource GpMonoBoxStyle}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- E. IN/OUT mapping -->
+            <TabItem Header="IN/OUT" Style="{StaticResource GpTabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Border Style="{StaticResource OperatorCardStyle}" Margin="0,4,0,10">
+                        <StackPanel>
+                            <TextBlock Text="ERP flow to IN / OUT" Style="{StaticResource GpSectionTitleStyle}"/>
+                            <TextBlock Style="{StaticResource GpHintStyle}" Margin="0,0,0,10">
+                                <Run Text="Each rule maps an ERP flow (and optionally an operation code; blank matches any) to a document kind and a direction: IN (goods receive), OUT (goods dispatch) or IT (internal transfer). A rule with an operation code wins over one without."/>
+                                <LineBreak/>
+                                <Run FontWeight="SemiBold" Text="A flow or operation without a rule (for example an internal transfer) blocks the First Weight until a rule exists. The direction is never guessed."/>
+                            </TextBlock>
+
+                            <DataGrid Style="{StaticResource OperatorDataGridStyle}"
+                                      ItemsSource="{Binding Editor.FlowRules}"
+                                      ColumnHeaderStyle="{StaticResource GpGridHeaderStyle}"
+                                      IsReadOnly="False"
+                                      CanUserAddRows="False"
+                                      CanUserDeleteRows="False"
+                                      CanUserSortColumns="False"
+                                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                      RowHeight="38"
+                                      PreviewMouseWheel="NestedScroll_PreviewMouseWheel">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="ERP flow" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding Flow, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpCellBoxStyle}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Operation code (blank = any)" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding OperationCode, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource GpCellBoxStyle}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Document" Width="150">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ComboBox Height="30"
+                                                          Margin="2"
+                                                          Padding="8,2"
+                                                          ItemsSource="{x:Static vm:GatePassConfigEditorModel.Documents}"
+                                                          SelectedItem="{Binding Document, Mode=TwoWay}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Direction" Width="120">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <ComboBox Height="30"
+                                                          Margin="2"
+                                                          Padding="8,2"
+                                                          ItemsSource="{x:Static vm:GatePassConfigEditorModel.Directions}"
+                                                          SelectedItem="{Binding Direction, Mode=TwoWay}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="" Width="100">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="Remove"
+                                                        Height="28"
+                                                        Margin="2"
+                                                        Padding="10,0"
+                                                        FontSize="12"
+                                                        Style="{StaticResource SecondaryButtonStyle}"
+                                                        Command="{Binding DataContext.RemoveRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <Button Content="Add rule"
+                                    Width="120"
+                                    Height="36"
+                                    Margin="0,12,0,0"
+                                    HorizontalAlignment="Left"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding AddRuleCommand}"/>
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- F. Test mapping -->
+            <TabItem Header="Test Mapping" Style="{StaticResource GpTabItemStyle}">
+                <ScrollViewer x:Name="TestScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,4,0,10">
+                        <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="Sample GET response" Style="{StaticResource GpSectionTitleStyle}"/>
+                                <TextBlock Text="Paste an example answer of the ERP lookup, or load it from a .json file. The test uses the configuration on screen, including edits that are not saved yet. Nothing is sent to the ERP."
+                                           Style="{StaticResource GpHintStyle}"
+                                           Margin="0,0,0,8"/>
+                                <TextBox Text="{Binding SampleJson, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource GpMonoBoxStyle}"
+                                         AcceptsReturn="True"
+                                         AcceptsTab="True"
+                                         Height="190"/>
+                                <WrapPanel Margin="0,10,0,0" VerticalAlignment="Center">
+                                    <Button Content="Load..."
+                                            Width="100"
+                                            Height="36"
+                                            Margin="0,0,8,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Click="LoadSample_Click"/>
+                                    <Button Content="Clear"
+                                            Width="90"
+                                            Height="36"
+                                            Margin="0,0,18,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding ClearSampleCommand}"/>
+                                    <TextBlock Text="Vehicle number (optional)"
+                                               Style="{StaticResource OperatorLabelStyle}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,8,0"/>
+                                    <TextBox Text="{Binding SampleVehicleNumber, UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource GpFieldBoxStyle}"
+                                             Width="180"
+                                             Margin="0,0,18,0"/>
+                                    <Button Content="Run test"
+                                            Width="120"
+                                            Height="36"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding RunMappingTestCommand}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Visibility="{Binding HasPreviewResult, Converter={StaticResource BooleanToVisibilityConverter}}">
+
+                            <!-- (4) problems -->
+                            <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Problems and missing paths" Style="{StaticResource GpSectionTitleStyle}"/>
+                                    <TextBlock Text="No problems found."
+                                               FontWeight="SemiBold"
+                                               Foreground="#166534"
+                                               FontSize="13">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding PreviewProblems.Count}" Value="0">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <ItemsControl ItemsSource="{Binding PreviewProblems}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="#991B1B"
+                                                           FontSize="13"
+                                                           Margin="0,0,0,4"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- (1) extracted fields -->
+                            <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Fields extracted" Style="{StaticResource GpSectionTitleStyle}"/>
+                                    <DataGrid Style="{StaticResource OperatorDataGridStyle}"
+                                              ItemsSource="{Binding PreviewFields}"
+                                              ColumnHeaderStyle="{StaticResource GpGridHeaderStyle}"
+                                              ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                              RowHeight="32"
+                                              PreviewMouseWheel="NestedScroll_PreviewMouseWheel">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="170" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                            <DataGridTextColumn Header="Path" Binding="{Binding Path}" Width="*" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                            <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="1.2*" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                            <DataGridTemplateColumn Header="Status" Width="110">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <Border CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background" Value="#F1F5F9"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Status}" Value="Found">
+                                                                            <Setter Property="Background" Value="#DCFCE7"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Status}" Value="Missing">
+                                                                            <Setter Property="Background" Value="#FEE2E2"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="SemiBold">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="#475569"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Status}" Value="Found">
+                                                                                <Setter Property="Foreground" Value="#166534"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Status}" Value="Missing">
+                                                                                <Setter Property="Foreground" Value="#991B1B"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="Required" Binding="{Binding RequiredText}" Width="90" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- (2) candidates -->
+                            <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Gate Pass records read" Style="{StaticResource GpSectionTitleStyle}"/>
+                                    <DataGrid Style="{StaticResource OperatorDataGridStyle}"
+                                              ItemsSource="{Binding PreviewCandidates}"
+                                              ColumnHeaderStyle="{StaticResource GpGridHeaderStyle}"
+                                              ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                              RowHeight="32"
+                                              PreviewMouseWheel="NestedScroll_PreviewMouseWheel">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Gate Pass" Binding="{Binding GatePassNumber}" Width="150" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                            <DataGridTextColumn Header="Vehicle" Binding="{Binding VehicleNumber}" Width="110" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                            <DataGridTextColumn Header="Flow" Binding="{Binding Flow}" Width="130" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                            <DataGridTextColumn Header="Direction" Binding="{Binding Direction}" Width="140" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                            <DataGridTextColumn Header="Document" Binding="{Binding Document}" Width="100" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                            <DataGridTextColumn Header="Ready" Binding="{Binding Ready}" Width="90" ElementStyle="{StaticResource GpCellTextStyle}"/>
+                                            <DataGridTemplateColumn Header="Result" Width="*">
+                                                <DataGridTemplateColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Result}"
+                                                                   ToolTip="{Binding Result}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center"
+                                                                   Padding="6,0"
+                                                                   FontWeight="SemiBold">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="#991B1B"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsUsable}" Value="True">
+                                                                            <Setter Property="Foreground" Value="#166534"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </DataTemplate>
+                                                </DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- (3) request bodies -->
+                            <Border Style="{StaticResource OperatorCardStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Generated request bodies" Style="{StaticResource GpSectionTitleStyle}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="16"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="Gross (first weight)" Style="{StaticResource OperatorLabelStyle}"/>
+                                            <TextBox Text="{Binding GrossPayloadPreview, Mode=OneWay}" IsReadOnly="True" Height="70" TextWrapping="Wrap" AcceptsReturn="True" Style="{StaticResource GpMonoBoxStyle}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Tare (second weight)" Style="{StaticResource OperatorLabelStyle}"/>
+                                            <TextBox Text="{Binding TarePayloadPreview, Mode=OneWay}" IsReadOnly="True" Height="70" TextWrapping="Wrap" AcceptsReturn="True" Style="{StaticResource GpMonoBoxStyle}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- G. Sync monitor -->
+            <TabItem Header="Sync Monitor" x:Name="MonitorTab" Style="{StaticResource GpTabItemStyle}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ContentControl x:Name="MonitorHost"
+                                    MinHeight="560"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"/>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Message area: save errors and status (always visible) -->
+        <Border Grid.Row="2"
+                Style="{StaticResource GpMessageBannerStyle}"
+                Visibility="{Binding HasMessage, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <ScrollViewer MaxHeight="130" VerticalScrollBarVisibility="Auto">
+                <TextBlock Text="{Binding MessageText}" Style="{StaticResource GpMessageTextStyle}"/>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Bottom bar (always visible) -->
+        <Border Grid.Row="3" Margin="0,10,0,0" Padding="0,8,0,0"
+                BorderBrush="{DynamicResource BorderBrushDefault}" BorderThickness="0,1,0,0">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ProgressBar Width="110" Height="6" IsIndeterminate="True" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <ProgressBar.Style>
+                            <Style TargetType="ProgressBar">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ProgressBar.Style>
+                    </ProgressBar>
+                    <TextBlock Text="{Binding ConfigVersionText}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="13"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Reset mapping to defaults"
+                            Height="38"
+                            Padding="16,0"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding ResetMappingCommand}"/>
+                    <Button Content="Reload / Discard"
+                            Height="38"
+                            Padding="16,0"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding LoadCommand}"/>
+                    <Button Content="Save"
+                            Width="120"
+                            Height="38"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding SaveCommand}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,128 @@
+﻿<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Admin.AdminTransactionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="18"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="18"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <StackPanel>
+            <TextBlock Text="Transactions"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+            <TextBlock Text="Search, cancel and manage weighbridge transactions."
+                       Margin="0,6,0,0"
+                       Foreground="{DynamicResource TextMutedBrush}"/>
+        </StackPanel>
+
+        <!-- FILTER -->
+        <Border Grid.Row="2" Style="{StaticResource OperatorCardStyle}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.2*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="1*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <TextBlock Text="Vehicle Number" Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding VehicleNumber}"
+                             Style="{StaticResource OperatorTextBoxStyle}"
+                             Height="40"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Status" Style="{StaticResource OperatorLabelStyle}"/>
+                    <ComboBox ItemsSource="{Binding StatusList}"
+                              SelectedItem="{Binding SelectedStatus}"
+                              Height="40"/>
+                </StackPanel>
+
+                <Button Grid.Column="3"
+                        Content="Search"
+                        Width="120"
+                        Height="40"
+                        VerticalAlignment="Bottom"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Command="{Binding SearchCommand}"/>
+            </Grid>
+        </Border>
+
+        <!-- GRID + ACTION -->
+        <Border Grid.Row="4" Style="{StaticResource OperatorCardStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="12"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="16"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Top -->
+                <DockPanel>
+                    <TextBlock Text="Results"
+                               Style="{StaticResource OperatorValueStyle}"/>
+
+                    <TextBlock Text="{Binding Transactions.Count, StringFormat=Total: {0}}"
+                               DockPanel.Dock="Right"
+                               Foreground="{DynamicResource TextMutedBrush}"/>
+                </DockPanel>
+
+                <!-- Grid -->
+                <DataGrid Grid.Row="2"
+                          ItemsSource="{Binding Transactions}"
+                          SelectedItem="{Binding SelectedTransaction}"
+                          Style="{StaticResource OperatorDataGridStyle}"
+                          AutoGenerateColumns="False"
+                          RowHeight="42">
+
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Ticket" Binding="{Binding TransactionNumber}" Width="140"/>
+                        <DataGridTextColumn Header="Vehicle" Binding="{Binding VehicleNumber}" Width="150"/>
+                        <DataGridTextColumn Header="1st" Binding="{Binding FirstWeight, StringFormat={}{0:0}}" Width="110"/>
+                        <DataGridTextColumn Header="2nd" Binding="{Binding SecondWeight, StringFormat={}{0:0}}" Width="110"/>
+                        <DataGridTextColumn Header="Net" Binding="{Binding NetWeight, StringFormat={}{0:0}}" Width="110"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="130"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Actions -->
+                <StackPanel Grid.Row="4"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right">
+
+                    <Button Content="Cancel 1st Weight"
+                            Width="180"
+                            Height="40"
+                            Margin="0,0,10,0"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding CancelCommand}"/>
+
+                    <Button Content="Reprint 1st"
+                            Width="140"
+                            Height="40"
+                            Margin="0,0,10,0"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding ReprintFirstWeightCommand}"/>
+
+                    <Button Content="Reprint Final"
+                            Width="150"
+                            Height="40"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding ReprintFinalTicketCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

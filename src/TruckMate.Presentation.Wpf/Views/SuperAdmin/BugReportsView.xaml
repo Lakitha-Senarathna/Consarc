@@ -1,0 +1,379 @@
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.SuperAdmin.BugReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <!-- Table Header Style with NoWrap -->
+        <Style x:Key="TableHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridColumnHeader">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="NoWrap"/>
+                                        <Setter Property="TextTrimming" Value="None"/>
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Cell Text Styles -->
+        <Style x:Key="DataGridTextLeftStyle" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <Style x:Key="DataGridIdStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridTextLeftStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <!-- 0: Page Header -->
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="12"/>
+            <!-- 2: Compact Filters Row (~70-85px) -->
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="12"/>
+            <!-- 4: Main Content (Reported Bugs table + collapsible details, fills remaining height) -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1. Header (title plus Support Queue badge) -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel>
+                <TextBlock Text="Bug Reports"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+                <TextBlock Text="Track, review and update reported system issues."
+                           Margin="0,4,0,0"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           FontSize="14"/>
+            </StackPanel>
+
+            <Border Grid.Column="1"
+                    Background="{DynamicResource AccentSoftBrush}"
+                    CornerRadius="16"
+                    Padding="14,8"
+                    VerticalAlignment="Center">
+                <TextBlock Text="Support Queue"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextPrimaryBrush}"/>
+            </Border>
+        </Grid>
+
+        <!-- 2. Filters: One compact row (~70-85px tall) -->
+        <Border Grid.Row="2"
+                Style="{StaticResource OperatorCardStyle}"
+                Padding="16,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <!-- Status Dropdown (fixed width ~220px) -->
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="16"/>
+                    <!-- User Id TextBox (fixed width ~220px) -->
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="16"/>
+                    <!-- Search Button -->
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Status -->
+                <StackPanel Grid.Column="0" Width="220">
+                    <TextBlock Text="Status"
+                               FontSize="12"
+                               Margin="0,0,0,4"
+                               Style="{StaticResource OperatorLabelStyle}"/>
+                    <ComboBox ItemsSource="{Binding StatusValues}"
+                              SelectedItem="{Binding SelectedStatus}"
+                              Height="34"/>
+                </StackPanel>
+
+                <!-- User Id -->
+                <StackPanel Grid.Column="2" Width="220">
+                    <TextBlock Text="User Id"
+                               FontSize="12"
+                               Margin="0,0,0,4"
+                               Style="{StaticResource OperatorLabelStyle}"/>
+                    <TextBox Text="{Binding ReportedByUserId, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource OperatorTextBoxStyle}"
+                             Height="34"/>
+                </StackPanel>
+
+                <!-- Search Button -->
+                <StackPanel Grid.Column="4"
+                            VerticalAlignment="Bottom">
+                    <Button Content="Search"
+                            Width="110"
+                            Height="34"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding SearchCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 3. Reported Bugs: Full width, fills remaining vertical space -->
+        <Border Grid.Row="4"
+                Style="{StaticResource OperatorCardStyle}"
+                Padding="16,14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <!-- Reported Bugs Card Header -->
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <!-- Table: fills remaining space, internal vertical scroll -->
+                    <RowDefinition Height="*"/>
+                    <!-- Splitter & Collapsible Detail Panel -->
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Card Header -->
+                <DockPanel Grid.Row="0">
+                    <TextBlock Text="Reported Bugs"
+                               Style="{StaticResource OperatorValueStyle}"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               DockPanel.Dock="Left"/>
+
+                    <TextBlock Text="{Binding Items.Count, StringFormat=Total: {0}}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="13"
+                               VerticalAlignment="Center"
+                               DockPanel.Dock="Right"/>
+                </DockPanel>
+
+                <!-- Reported Bugs Table -->
+                <DataGrid Grid.Row="2"
+                          Style="{StaticResource OperatorDataGridStyle}"
+                          ItemsSource="{Binding Items}"
+                          SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                          ColumnHeaderStyle="{StaticResource TableHeaderStyle}"
+                          EnableRowVirtualization="True"
+                          EnableColumnVirtualization="True"
+                          VirtualizingPanel.IsVirtualizing="True"
+                          VirtualizingPanel.VirtualizationMode="Recycling"
+                          ScrollViewer.CanContentScroll="True"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          RowHeight="36">
+                    <DataGrid.Columns>
+                        <!-- Id (narrow) -->
+                        <DataGridTextColumn Header="Id"
+                                            Binding="{Binding Id}"
+                                            Width="65"
+                                            ElementStyle="{StaticResource DataGridIdStyle}"/>
+
+                        <!-- User (medium) -->
+                        <DataGridTextColumn Header="User"
+                                            Binding="{Binding ReportedByUserId}"
+                                            Width="100"
+                                            ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                        <!-- Title (takes remaining space, with ellipsis and tooltip for long text) -->
+                        <DataGridTemplateColumn Header="Title" Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Title}"
+                                               ToolTip="{Binding Title}"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               Padding="4,0"
+                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- Status (medium) -->
+                        <DataGridTemplateColumn Header="Status" Width="130">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="10"
+                                            Padding="10,3"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource SurfaceSoftBrush}">
+                                        <TextBlock Text="{Binding Status}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+
+                        <!-- Reported (UTC) (fixed, no wrap) -->
+                        <DataGridTextColumn Header="Reported (UTC)"
+                                            Binding="{Binding ReportedAtUtc, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}"
+                                            Width="165"
+                                            ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Collapsible Bottom Detail Panel (Description + Update Status) -->
+                <!-- Only visible when a row is selected -->
+                <Grid Grid.Row="3">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedItem, Converter={x:Null}}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="12"/>
+                        <RowDefinition Height="200"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Divider -->
+                    <Separator Grid.Row="0"
+                               Margin="0,5"
+                               Background="{DynamicResource BorderBrushDefault}"/>
+
+                    <!-- Detail Panel Content: Split into two columns -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <!-- Description Column (Left) -->
+                            <ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="14"/>
+                            <!-- Update Status Column (Right) -->
+                            <ColumnDefinition Width="1*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: Description Box -->
+                        <Border Grid.Column="0"
+                                Background="{DynamicResource SurfaceSoftBrush}"
+                                BorderBrush="{DynamicResource BorderBrushDefault}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="8"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <DockPanel Grid.Row="0">
+                                    <TextBlock Text="Description"
+                                               Style="{StaticResource OperatorValueStyle}"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               DockPanel.Dock="Left"/>
+                                    <TextBlock Text="{Binding SelectedItem.Title, StringFormat='{}Title: {0}'}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               FontSize="12"
+                                               TextTrimming="CharacterEllipsis"
+                                               HorizontalAlignment="Right"
+                                               DockPanel.Dock="Right"/>
+                                </DockPanel>
+
+                                <TextBox Grid.Row="2"
+                                         Text="{Binding SelectedItem.Description, Mode=OneWay}"
+                                         AcceptsReturn="True"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto"
+                                         IsReadOnly="True"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         FontSize="13"
+                                         Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Right: Update Status Box -->
+                        <Border Grid.Column="2"
+                                Background="{DynamicResource SurfaceSoftBrush}"
+                                BorderBrush="{DynamicResource BorderBrushDefault}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="14,12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="6"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="10"/>
+                                    <RowDefinition Height="36"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Text="Update Status &amp; Notes"
+                                           Style="{StaticResource OperatorValueStyle}"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"/>
+
+                                <!-- Notes area -->
+                                <TextBox Grid.Row="2"
+                                         Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
+                                         AcceptsReturn="True"
+                                         TextWrapping="Wrap"
+                                         VerticalScrollBarVisibility="Auto"
+                                         Style="{StaticResource OperatorTextBoxStyle}"
+                                         Padding="8,6"/>
+
+                                <!-- Status dropdown & Update button: Single row, aligned, 36px height -->
+                                <Grid Grid.Row="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="110"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <ComboBox Grid.Column="0"
+                                              ItemsSource="{Binding StatusValues}"
+                                              SelectedItem="{Binding NewStatus}"
+                                              Height="36"
+                                              VerticalAlignment="Center"/>
+
+                                    <Button Grid.Column="2"
+                                            Content="Update"
+                                            Height="36"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding UpdateStatusCommand}"
+                                            VerticalAlignment="Center"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

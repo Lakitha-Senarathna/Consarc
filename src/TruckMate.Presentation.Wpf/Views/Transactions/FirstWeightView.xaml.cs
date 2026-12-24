@@ -1,0 +1,13 @@
+﻿using System.Windows.Controls;
+using TruckMate.Presentation.Wpf.ViewModels.Transactions;
+
+namespace TruckMate.Presentation.Wpf.Views.Transactions;
+
+public partial class FirstWeightView : UserControl
+{
+    public FirstWeightView(FirstWeightViewModel viewModel)
+    {
+        InitializeComponent();
+        DataContext = viewModel;
+    }
+}

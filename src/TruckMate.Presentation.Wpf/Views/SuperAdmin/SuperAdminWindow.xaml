@@ -1,0 +1,219 @@
+﻿<Window x:Class="TruckMate.Presentation.Wpf.Views.SuperAdmin.SuperAdminWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}"
+        Icon="/Assets/Truck_Mate_Logo.ico"
+        MinHeight="640"
+        MinWidth="1024"
+        SizeToContent="Manual"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResize"
+        Background="{DynamicResource WindowBgBrush}">
+
+    <Window.Resources>
+        <Style x:Key="SuperAdminHeaderActionButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="40"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Background" Value="#12FFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextOnDarkBrush}"/>
+            <Setter Property="BorderBrush" Value="#20FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="12">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#20FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+
+        <!-- Premium top header -->
+        <Border DockPanel.Dock="Top"
+                Background="{DynamicResource SidebarBgBrush}"
+                Padding="18">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Brand -->
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="44"
+                            Height="44"
+                            CornerRadius="12"
+                            Background="#18FFFFFF"
+                            Margin="0,0,12,0">
+                        <Viewbox Margin="10">
+                            <TextBlock Text="TM"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource TextOnDarkBrush}"/>
+                        </Viewbox>
+                    </Border>
+
+                    <StackPanel>
+                        <TextBlock Text="TruckMate"
+                                   Foreground="{DynamicResource TextOnDarkBrush}"
+                                   FontSize="22"
+                                   FontWeight="Bold"/>
+
+                        <TextBlock Text="Super Admin Control Center"
+                                   Foreground="{DynamicResource TextMutedOnDarkBrush}"
+                                   FontSize="12"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock Grid.Column="1"
+                           Text="{Binding CurrentUserText}"
+                           Foreground="{DynamicResource TextOnDarkBrush}"
+                           VerticalAlignment="Center"
+                           FontSize="14"
+                           Margin="20,0"/>
+
+                <Button Grid.Column="2"
+                        x:Name="ThemeToggleButton"
+                        Content="🌙"
+                        Style="{StaticResource SuperAdminHeaderActionButtonStyle}"
+                        Click="ToggleTheme_Click"/>
+
+                <Button Grid.Column="3"
+                        Content="Logout"
+                        Width="104"
+                        Height="40"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding LogoutCommand}"/>
+            </Grid>
+        </Border>
+
+        <!-- Sidebar -->
+        <Border DockPanel.Dock="Left"
+                Width="270"
+                Background="{DynamicResource SidebarBgBrush}"
+                Padding="10">
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+
+                    <TextBlock Text="MASTER"
+                               Foreground="{DynamicResource TextMutedOnDarkBrush}"
+                               FontSize="12"
+                               Margin="10,10,0,10"/>
+
+                    <Button Content="Dashboard"
+                            Tag="{Binding DashboardNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowDashboardCommand}"/>
+
+                    <Button Content="User Management"
+                            Tag="{Binding UsersNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowUsersCommand}"/>
+
+                    <Button Content="Suppliers"
+                            Tag="{Binding SuppliersNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowSuppliersCommand}"/>
+
+                    <Button Content="Materials"
+                            Tag="{Binding MaterialsNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowMaterialsCommand}"/>
+
+                    <Button Content="Bag Management"
+                            Tag="{Binding BagsNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowBagsCommand}"/>
+
+                    <Button Content="ERP Integration"
+                            Tag="{Binding ErpIntegrationNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowErpIntegrationCommand}"/>
+
+                    <Button Content="ERP Data Sync"
+                            Tag="{Binding ErpDataSyncNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowErpDataSyncCommand}"/>
+
+                    <Button Content="ERP Sync Monitor"
+                            Tag="{Binding ErpSyncMonitorNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowErpSyncMonitorCommand}"/>
+
+                    <Button Content="Settings"
+                            Tag="{Binding SettingsNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowSettingsCommand}"/>
+                    <Button Content="Company Profile"
+                            Tag="{Binding CompanyProfileNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowCompanyProfileCommand}"/>
+
+                    <Separator Margin="10,16,10,16"/>
+
+                    <TextBlock Text="SYSTEM"
+                               Foreground="{DynamicResource TextMutedOnDarkBrush}"
+                               FontSize="12"
+                               Margin="10,0,0,10"/>
+
+                    <Button Content="Audit"
+                            Tag="{Binding AuditNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowAuditCommand}"/>
+
+                    <Button Content="License"
+                            Tag="{Binding LicenseNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowLicenseCommand}"/>
+
+                    <Button Content="System Errors"
+                            Tag="{Binding SystemErrorsNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowSystemErrorsCommand}"/>
+
+                    <Button Content="Bug Reports"
+                            Tag="{Binding BugReportsNavTag}"
+                            Style="{StaticResource SidebarButtonStyle}"
+                            Command="{Binding ShowBugReportsCommand}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Main content -->
+        <Grid Margin="12">
+            <Border Background="{DynamicResource SurfaceBrush}"
+                    CornerRadius="22"
+                    Padding="14"
+                    BorderBrush="{DynamicResource BorderBrushDefault}"
+                    BorderThickness="1">
+                <ContentControl Content="{Binding CurrentView}"
+                                HorizontalContentAlignment="Stretch"
+                                VerticalContentAlignment="Stretch" />
+            </Border>
+        </Grid>
+
+    </DockPanel>
+</Window>

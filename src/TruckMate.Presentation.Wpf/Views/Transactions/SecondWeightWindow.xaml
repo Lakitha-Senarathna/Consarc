@@ -1,0 +1,617 @@
+﻿<Window x:Class="TruckMate.Presentation.Wpf.Views.Transactions.SecondWeightWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="Second Weight Entry"
+        Width="1100"
+        Height="640"
+        MinHeight="560"
+        MinWidth="960"
+        SizeToContent="Manual"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResize"
+Background="{DynamicResource WindowBgBrush}">
+
+    <Window.Resources>
+        <Style x:Key="WeightPanelStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="14"/>
+        </Style>
+
+        <Style x:Key="StatusBadgeStyle" TargetType="Border">
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Storyboard x:Key="StablePulseStoryboard" RepeatBehavior="Forever" AutoReverse="True">
+            <DoubleAnimation Storyboard.TargetName="StablePulseDot"
+                             Storyboard.TargetProperty="Opacity"
+                             From="0.45"
+                             To="1"
+                             Duration="0:0:0.55"/>
+            <DoubleAnimation Storyboard.TargetName="StablePulseDotScale"
+                             Storyboard.TargetProperty="ScaleX"
+                             From="1"
+                             To="1.18"
+                             Duration="0:0:0.55"/>
+            <DoubleAnimation Storyboard.TargetName="StablePulseDotScale"
+                             Storyboard.TargetProperty="ScaleY"
+                             From="1"
+                             To="1.18"
+                             Duration="0:0:0.55"/>
+        </Storyboard>
+    </Window.Resources>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="10"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2.05*" />
+                <ColumnDefinition Width="1.15*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT FORM -->
+            <Border Grid.Column="0"
+                    Style="{StaticResource OperatorCardStyle}"
+                    Margin="0,0,12,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- ERP Gate Pass of this transaction (read-only) -->
+                    <Border Grid.Row="1"
+                            Margin="0,0,0,12"
+                            Padding="14,12"
+                            CornerRadius="12"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource BorderBrushDefault}"
+                            Background="{DynamicResource SurfaceAltBrush}"
+                            Visibility="{Binding HasGatePass, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="190"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Text="Gate Pass No" Style="{StaticResource OperatorLabelStyle}" VerticalAlignment="Center" />
+                            <TextBox Grid.Column="1" Text="{Binding GatePassNumber, Mode=OneWay}" IsReadOnly="True"
+                                     Style="{StaticResource OperatorTextBoxStyle}" Margin="0,4,0,4" />
+
+                            <TextBlock Grid.Row="1" Text="ERP Record No" Style="{StaticResource OperatorLabelStyle}" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ErpRecordText, Mode=OneWay}" IsReadOnly="True"
+                                     Style="{StaticResource OperatorTextBoxStyle}" Margin="0,4,0,4" />
+
+                            <TextBlock Grid.Row="2" Text="ERP Flow" Style="{StaticResource OperatorLabelStyle}" VerticalAlignment="Center" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ErpFlowText, Mode=OneWay}" IsReadOnly="True"
+                                     Style="{StaticResource OperatorTextBoxStyle}" Margin="0,4,0,4" />
+                        </Grid>
+                    </Border>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="Second Weight Entry"
+                                       Style="{StaticResource OperatorValueStyle}" />
+
+                            <TextBlock Text="Confirm the second weight and finalize the transaction."
+                                       Margin="0,6,0,0"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+
+                        <Border Grid.Column="1"
+                                Style="{StaticResource StatusBadgeStyle}"
+                                VerticalAlignment="Top">
+                            <TextBlock Text="Step 2 of 2"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Border>
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="2"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="190" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="0"
+                                       Text="Transaction No"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <TextBox Grid.Row="0"
+                                     Grid.Column="1"
+                                     Text="{Binding TransactionNumber}"
+                                     IsReadOnly="True"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Margin="0,6,0,6" />
+
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="0"
+                                       Text="Vehicle Number"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <TextBox Grid.Row="1"
+                                     Grid.Column="1"
+                                     Text="{Binding VehicleNumber}"
+                                     IsReadOnly="True"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Margin="0,6,0,6" />
+
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="0"
+                                       Text="Supplier / Customer"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <TextBox Grid.Row="2"
+                                     Grid.Column="1"
+                                     Text="{Binding SupplierName}"
+                                     IsReadOnly="True"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Margin="0,6,0,6" />
+
+                            <TextBlock Grid.Row="3"
+                                       Grid.Column="0"
+                                       Text="Material"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <TextBox Grid.Row="3"
+                                     Grid.Column="1"
+                                     Text="{Binding MaterialName}"
+                                     IsReadOnly="True"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Margin="0,6,0,6" />
+
+                            <TextBlock Grid.Row="4"
+                                       Grid.Column="0"
+                                       Visibility="Collapsed"
+                                       Text="Transporter"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <TextBox Grid.Row="4"
+                                     Grid.Column="1"
+                                     Visibility="Collapsed"
+                                     Text="{Binding TransporterName}"
+                                     IsReadOnly="True"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Margin="0,6,0,6" />
+
+                            <TextBlock Grid.Row="5"
+                                       Grid.Column="0"
+                                       Text="Driver"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <TextBox Grid.Row="5"
+                                     Grid.Column="1"
+                                     Text="{Binding DriverName}"
+                                     IsReadOnly="True"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     Margin="0,6,0,6" />
+
+                            <TextBlock Grid.Row="6"
+                                       Grid.Column="0"
+                                       Visibility="{Binding ShowPurchaseOrder, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                       Text="PO Number"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <TextBox Grid.Row="6"
+                                     Grid.Column="1"
+                                     Visibility="{Binding ShowPurchaseOrder, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                     Text="{Binding PurchaseOrderNumber, UpdateSourceTrigger=PropertyChanged}"
+                                     IsReadOnly="{Binding IsPurchaseOrderNumberLocked}"
+                                     Style="{StaticResource OperatorTextBoxStyle}"
+                                     MaxLength="100"
+                                     CharacterCasing="Upper"
+                                     Margin="0,6,0,6" />
+
+                            <TextBlock Grid.Row="7"
+                                       Grid.Column="0"
+                                       Visibility="Collapsed"
+                                       Text="Bag Types / Quality"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <StackPanel Grid.Row="7" Grid.Column="1" Margin="0,6,0,6" Visibility="Collapsed">
+                                <DataGrid ItemsSource="{Binding BagLines}" AutoGenerateColumns="False"
+                                          CanUserAddRows="False" CanUserDeleteRows="False"
+                                          MaxHeight="170" EnableRowVirtualization="True"
+                                          EnableColumnVirtualization="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="Bag Type" Width="*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding BagLabel}" VerticalAlignment="Center">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <ComboBox ItemsSource="{Binding DataContext.ActiveBagOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                  SelectedItem="{Binding SelectedBag, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                  DisplayMemberPath="Name" MinWidth="110">
+                                                            <ComboBox.Style>
+                                                                <Style TargetType="ComboBox">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </ComboBox.Style>
+                                                        </ComboBox>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="Count" Width="65">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBox Text="{Binding CountText, UpdateSourceTrigger=PropertyChanged}"
+                                                             IsReadOnly="{Binding IsCountLocked}" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Unit" Binding="{Binding UnitWeightText}" Width="85" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Deduction kg" Binding="{Binding DeductionKilograms, StringFormat=N3}" Width="90" IsReadOnly="True" />
+                                        <DataGridTemplateColumn Width="38">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Button Content="-" ToolTip="Remove bag line"
+                                                            Command="{Binding DataContext.RemoveBagLineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}">
+                                                        <Button.Style>
+                                                            <Style TargetType="Button">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsCountLocked}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Button.Style>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <Button Content="Add Bag Type" Command="{Binding AddBagLineCommand}"
+                                        HorizontalAlignment="Left" Margin="0,6,0,8" />
+                                <TextBlock Text="Quality Deduction" FontWeight="SemiBold" />
+                                <ComboBox ItemsSource="{Binding QualityModes}" SelectedItem="{Binding QualityMode, Mode=TwoWay}"
+                                          Margin="0,4,0,4" />
+                                <StackPanel Orientation="Horizontal">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPercentageMode}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="Percentage" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBox Width="90" Text="{Binding QualityPercentageText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="%" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsQuantityMode}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="Deduction Weight" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBox Width="90" Text="{Binding QualityQuantityText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Text="kg" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding BagDeductionPreview, StringFormat='Bag Deduction: {0:N3} kg'}" Margin="0,8,0,0" />
+                                <TextBlock Text="{Binding NetAfterBagPreview, StringFormat='After Bags: {0:N3} kg'}" />
+                                <TextBlock Text="{Binding QualityDeductionPreview, StringFormat='Quality Deduction: {0:N3} kg'}" />
+                                <TextBlock Text="{Binding FinalNetPreview, StringFormat='FINAL NET: {0:N3} kg'}"
+                                           FontSize="18" FontWeight="Bold" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="8"
+                                       Grid.Column="0"
+                                       Text="1st Weight"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <Border Grid.Row="8"
+                                    Grid.Column="1"
+                                    Background="{DynamicResource SurfaceAltBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushDefault}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="10"
+                                    Padding="14"
+                                    Margin="0,6,0,6">
+                                <TextBlock Text="{Binding FirstWeight, StringFormat={}{0:N0} kg}"
+                                           FontSize="24"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                            </Border>
+
+                            <TextBlock Grid.Row="9"
+                                       Grid.Column="0"
+                                       Text="Remark"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Top"
+                                       Margin="0,14,12,10" />
+                            <TextBox Grid.Row="9"
+                                     Grid.Column="1"
+                                     Text="{Binding AppendRemarks, UpdateSourceTrigger=PropertyChanged}"
+                                     Margin="0,6,0,6"
+                                     MinHeight="100"
+                                     AcceptsReturn="True"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto"
+                                     FontSize="15"
+                                     Padding="12"
+                                     Foreground="{DynamicResource TextPrimaryBrush}"
+                                     Background="{DynamicResource SurfaceAltBrush}"
+                                     BorderBrush="{DynamicResource BorderBrushDefault}"
+                                     BorderThickness="1.5" />
+
+                            <TextBlock Grid.Row="10"
+                                       Grid.Column="0"
+                                       Text="Final Confirmation"
+                                       Style="{StaticResource OperatorLabelStyle}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,10,12,10" />
+                            <Border Grid.Row="10"
+                                    Grid.Column="1"
+                                    Style="{StaticResource StatusBadgeStyle}"
+                                    Margin="0,6,0,6">
+                                <TextBlock Text="{Binding CommercialDetailsHint}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"/>
+                            </Border>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- RIGHT SIDE -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Second weight -->
+                <Border Grid.Row="0"
+                        Style="{StaticResource WeightPanelStyle}">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="2nd Weight"
+                                   Style="{StaticResource OperatorLabelStyle}"
+                                   HorizontalAlignment="Center"/>
+
+                        <TextBlock Text="{Binding LiveWeight, StringFormat={}{0:N0} kg}"
+                                   FontSize="48"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource LiveWeightBrush}"
+                                   Margin="0,18,0,10"
+                                   HorizontalAlignment="Center"/>
+
+                        <Border HorizontalAlignment="Center"
+                                Style="{StaticResource StatusBadgeStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse x:Name="StablePulseDot"
+                                         Width="10"
+                                         Height="10"
+                                         Fill="{DynamicResource WarningBrush}"
+                                         VerticalAlignment="Center"
+                                         RenderTransformOrigin="0.5,0.5">
+                                    <Ellipse.RenderTransform>
+                                        <ScaleTransform x:Name="StablePulseDotScale"/>
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+
+                                <TextBlock x:Name="StabilityText"
+                                           Text="Waiting for stable weight"
+                                           Margin="8,0,0,0"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Net weight -->
+                <Border Grid.Row="2"
+                        Style="{StaticResource WeightPanelStyle}">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="Net Weight"
+                                   Style="{StaticResource OperatorLabelStyle}"
+                                   HorizontalAlignment="Center"/>
+
+                        <TextBlock Text="{Binding NetWeight, StringFormat={}{0:N0} kg}"
+                                   FontSize="56"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource SuccessBrush}"
+                                   Margin="0,18,0,8"
+                                   HorizontalAlignment="Center"/>
+
+                        <TextBlock Text="Final ticket will be saved after confirmation"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Auto capture -->
+                <Border Grid.Row="4"
+                        Style="{StaticResource OperatorCardStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Text="Auto Final Capture"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"/>
+                            <TextBlock Grid.Column="1"
+                                       x:Name="AutoCaptureCountdownText"
+                                       Text="Off"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Grid>
+
+                        <ProgressBar x:Name="AutoCaptureProgressBar"
+                                     Margin="0,8,0,0"
+                                     Height="10"
+                                     Minimum="0"
+                                     Maximum="100"
+                                     Value="0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Camera -->
+                <Border Grid.Row="6"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Visibility="{Binding IsCameraSectionVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Text="Live Camera Feeds"
+                                   Style="{StaticResource OperatorValueStyle}"
+                                   Margin="0,0,0,14" />
+
+                        <ItemsControl Grid.Row="1"
+                                      ItemsSource="{Binding CameraFeeds}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="{Binding CameraColumns}" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="6"
+                                            Background="Black"
+                                            BorderBrush="{DynamicResource BorderBrushDefault}"
+                                            BorderThickness="1"
+                                            CornerRadius="12"
+                                            MinHeight="160">
+                                        <Grid>
+                                            <StackPanel HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding CameraTitle}"
+                                                           Foreground="White"
+                                                           FontWeight="SemiBold"
+                                                           HorizontalAlignment="Center" />
+                                                <TextBlock Text="Live Feed"
+                                                           Foreground="#B0B0B0"
+                                                           Margin="0,8,0,0"
+                                                           HorizontalAlignment="Center" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Sticky save bar -->
+        <Border Grid.Row="2"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrushDefault}"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="12">
+            <DockPanel>
+                <TextBlock Text="{Binding DisplayStatusMessage}"
+                           Foreground="{DynamicResource WarningBrush}"
+                           VerticalAlignment="Center"
+                           DockPanel.Dock="Left" />
+
+                <Button Content="SAVE FINAL"
+                        Width="220"
+                        Height="50"
+                        FontWeight="Bold"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Command="{Binding SaveCommand}"
+                        DockPanel.Dock="Right" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,735 @@
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Shared.ErpSyncMonitorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <!-- Table Header Style with NoWrap -->
+        <Style x:Key="TableHeaderStyle" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushDefault}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridColumnHeader">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="NoWrap"/>
+                                        <Setter Property="TextTrimming" Value="None"/>
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Cell Text Styles -->
+        <Style x:Key="DataGridTextLeftStyle" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="4,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <Style x:Key="DataGridIdStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridTextLeftStyle}">
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+        </Style>
+
+        <Style x:Key="DataGridTicketStyle" TargetType="TextBlock" BasedOn="{StaticResource DataGridTextLeftStyle}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+
+        <!-- Segmented TabItem Style -->
+        <Style x:Key="SegmentedTabItemStyle" TargetType="TabItem">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabBorder"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8"
+                                Margin="0,0,6,0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsSelected" Value="False"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Segmented TabControl Style -->
+        <Style x:Key="SegmentedTabControlStyle" TargetType="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0,8,0,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0"
+                                    BorderBrush="{DynamicResource BorderBrushDefault}"
+                                    BorderThickness="0,0,0,1"
+                                    Padding="0,0,0,6">
+                                <TabPanel IsItemsHost="True"/>
+                            </Border>
+                            <ContentPresenter Grid.Row="1"
+                                              Margin="{TemplateBinding Padding}"
+                                              ContentSource="SelectedContent"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Action / Copy Button Style -->
+        <Style x:Key="SmallSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <!-- 0: Header & Status Chips Summary -->
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="12"/>
+            <!-- 2: Single Compact Toolbar Row (Card) -->
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="12"/>
+            <!-- 4: Main Content (Table + Collapsible Details) -->
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 1. Header and Status Summary -->
+        <Grid Grid.Row="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="8"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Page Title -->
+            <TextBlock Grid.Row="0"
+                       x:Name="TitleText"
+                       Text="ERP Sync Monitor"
+                       FontSize="28"
+                       FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+
+            <!-- Row of Status Chips / Cards (Pending, Processing, Failed, Permanent, Cancelled, Succeeded) -->
+            <WrapPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Summary Text indicator / Chips -->
+                <Border CornerRadius="12"
+                        Background="#FEF3C7"
+                        BorderBrush="#FDE68A"
+                        BorderThickness="1"
+                        Padding="10,4"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#D97706" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding PendingRetryingChipText}" FontSize="12" FontWeight="SemiBold" Foreground="#92400E"/>
+                    </StackPanel>
+                </Border>
+
+                <Border CornerRadius="12"
+                        Background="#E0F2FE"
+                        BorderBrush="#BAE6FD"
+                        BorderThickness="1"
+                        Padding="10,4"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#0284C7" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ProcessingChipText}" FontSize="12" FontWeight="SemiBold" Foreground="#075985"/>
+                    </StackPanel>
+                </Border>
+
+                <Border CornerRadius="12"
+                        Background="#FEE2E2"
+                        BorderBrush="#FECACA"
+                        BorderThickness="1"
+                        Padding="10,4"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#DC2626" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding NeedsReviewChipText}" FontSize="12" FontWeight="SemiBold" Foreground="#991B1B"/>
+                    </StackPanel>
+                </Border>
+
+                <Border CornerRadius="12"
+                        Background="#FEE2E2"
+                        BorderBrush="#FECACA"
+                        BorderThickness="1"
+                        Padding="10,4"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#B91C1C" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding FailedChipText}" FontSize="12" FontWeight="SemiBold" Foreground="#7F1D1D"/>
+                    </StackPanel>
+                </Border>
+
+                <Border CornerRadius="12"
+                        Background="#F1F5F9"
+                        BorderBrush="#E2E8F0"
+                        BorderThickness="1"
+                        Padding="10,4"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#64748B" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding CancelledChipText}" FontSize="12" FontWeight="SemiBold" Foreground="#475569"/>
+                    </StackPanel>
+                </Border>
+
+                <Border CornerRadius="12"
+                        Background="#DCFCE7"
+                        BorderBrush="#BBF7D0"
+                        BorderThickness="1"
+                        Padding="10,4"
+                        Margin="0,0,8,4">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#16A34A" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding SyncedChipText}" FontSize="12" FontWeight="SemiBold" Foreground="#166534"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Full Summary Text as pill badge -->
+                <Border CornerRadius="12"
+                        Background="{DynamicResource SurfaceSoftBrush}"
+                        BorderBrush="{DynamicResource BorderBrushDefault}"
+                        BorderThickness="1"
+                        Padding="12,4"
+                        Margin="4,0,0,4">
+                    <TextBlock Text="{Binding LastSyncText}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextMutedBrush}"/>
+                </Border>
+            </WrapPanel>
+        </Grid>
+
+        <!-- 2. One Compact Toolbar Row (Card) -->
+        <Border Grid.Row="2"
+                Style="{StaticResource OperatorCardStyle}"
+                Padding="14,10">
+            <WrapPanel>
+                <!-- Left: Status dropdown + Search input -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <!-- Status Dropdown (~180px) -->
+                    <ComboBox Width="180"
+                              Height="36"
+                              ItemsSource="{Binding StatusOptions}"
+                              SelectedItem="{Binding SelectedStatus, Mode=TwoWay}"
+                              Margin="0,0,10,0"
+                              VerticalContentAlignment="Center"/>
+
+                    <!-- Search Input (~280px) -->
+                    <TextBox Width="280"
+                             Height="36"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource OperatorTextBoxStyle}"
+                             ToolTip="Search ticket, reference or error"
+                             VerticalContentAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Right: Action Buttons Group (Refresh, Retry, Cancel, Regenerate) -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Refresh (Secondary) -->
+                    <Button Content="Refresh"
+                            Height="36"
+                            Padding="16,0"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding RefreshCommand}"/>
+
+                    <!-- Retry (Primary) -->
+                    <Button Content="Retry"
+                            Height="36"
+                            Padding="16,0"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding RetryCommand}"/>
+
+                    <!-- Cancel (Secondary) -->
+                    <Button Content="Cancel"
+                            Height="36"
+                            Padding="16,0"
+                            Margin="0,0,8,0"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding CancelCommand}"/>
+
+                    <!-- Regenerate (Secondary) -->
+                    <Button Content="Regenerate"
+                            Height="36"
+                            Padding="16,0"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding RegenerateCommand}"/>
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <!-- 3. Main Content: Table Card (fills remaining height) + Collapsible Details Panel -->
+        <Border Grid.Row="4"
+                Style="{StaticResource OperatorCardStyle}"
+                Padding="16,14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <!-- Header -->
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="10"/>
+                    <!-- Main Table (expands to remaining space, sticky headers, internal scroll) -->
+                    <RowDefinition Height="*"/>
+                    <!-- Collapsible Details Panel under table -->
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Table Header count -->
+                <DockPanel Grid.Row="0">
+                    <TextBlock Text="Queue Items"
+                               Style="{StaticResource OperatorValueStyle}"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               DockPanel.Dock="Left"/>
+
+                    <!-- Super Admin only, and only for a selected Gate Pass item -->
+                    <StackPanel DockPanel.Dock="Right"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Margin="14,0,0,0"
+                                Visibility="{Binding ShowGatePassActions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Button Content="Confirm record&#8230;"
+                                Style="{StaticResource SmallSecondaryButtonStyle}"
+                                Margin="0,0,8,0"
+                                ToolTip="Mark this item as delivered after checking the ERP. Nothing is sent."
+                                Command="{Binding ConfirmRecordCommand}"/>
+                        <Button Content="Rebuild with current mapping"
+                                Style="{StaticResource SmallSecondaryButtonStyle}"
+                                ToolTip="Rebuild the request of this stopped item with the current mapping and queue it again."
+                                Command="{Binding RebuildCommand}"/>
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding Items.Count, StringFormat=Total Records: {0}}"
+                               Foreground="{DynamicResource TextMutedBrush}"
+                               FontSize="13"
+                               VerticalAlignment="Center"
+                               DockPanel.Dock="Right"/>
+                </DockPanel>
+
+                <!-- Main DataGrid -->
+                <Grid Grid.Row="2">
+                    <DataGrid Style="{StaticResource OperatorDataGridStyle}"
+                              ItemsSource="{Binding Items}"
+                              SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                              ColumnHeaderStyle="{StaticResource TableHeaderStyle}"
+                              EnableRowVirtualization="True"
+                              EnableColumnVirtualization="True"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
+                              ScrollViewer.CanContentScroll="True"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              RowHeight="36">
+                        <DataGrid.Columns>
+                            <!-- ID (narrow) -->
+                            <DataGridTextColumn Header="ID"
+                                                Binding="{Binding Id}"
+                                                Width="65"
+                                                ElementStyle="{StaticResource DataGridIdStyle}"/>
+
+                            <!-- Ticket (medium) -->
+                            <DataGridTextColumn Header="Ticket"
+                                                Binding="{Binding TransactionNumber}"
+                                                Width="130"
+                                                ElementStyle="{StaticResource DataGridTicketStyle}"/>
+
+                            <!-- Status (Badge with color accents) -->
+                            <DataGridTemplateColumn Header="Status" Width="130">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="10"
+                                                Padding="8,2"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource SurfaceSoftBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Succeeded">
+                                                            <Setter Property="Background" Value="#DCFCE7"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Pending">
+                                                            <Setter Property="Background" Value="#FEF3C7"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Processing">
+                                                            <Setter Property="Background" Value="#E0F2FE"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                            <Setter Property="Background" Value="#FEE2E2"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="PermanentlyFailed">
+                                                            <Setter Property="Background" Value="#FEE2E2"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                            <Setter Property="Background" Value="#F1F5F9"/>
+                                                        </DataTrigger>
+                                                        <!-- Failed items are retried automatically (shown as Pending/Retrying): amber, not red. Later triggers win. -->
+                                                        <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                            <Setter Property="Background" Value="#FEF3C7"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="NeedsReview">
+                                                            <Setter Property="Background" Value="#FFEDD5"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock FontSize="12" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="{Binding StatusLabel}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Succeeded">
+                                                                <Setter Property="Foreground" Value="#166534"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Pending">
+                                                                <Setter Property="Foreground" Value="#92400E"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Processing">
+                                                                <Setter Property="Foreground" Value="#075985"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                                <Setter Property="Foreground" Value="#DC2626"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="PermanentlyFailed">
+                                                                <Setter Property="Foreground" Value="#7F1D1D"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                                <Setter Property="Foreground" Value="#64748B"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                                <Setter Property="Foreground" Value="#92400E"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Status}" Value="NeedsReview">
+                                                                <Setter Property="Foreground" Value="#9A3412"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <!-- Gate Pass columns (Operation is Legacy for older completed-transaction rows) -->
+                            <DataGridTextColumn Header="Operation"
+                                                Binding="{Binding OperationText}"
+                                                Width="105"
+                                                ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                            <DataGridTemplateColumn Header="Gate Pass" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding GatePassText}"
+                                                   ToolTip="{Binding GatePassText}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"
+                                                   Padding="4,0"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTemplateColumn Header="ERP Record" Width="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ErpRecordText}"
+                                                   ToolTip="{Binding ErpRecordText}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"
+                                                   Padding="4,0"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <DataGridTextColumn Header="Mapping"
+                                                Binding="{Binding MappingVersionText}"
+                                                Width="95"
+                                                ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                            <!-- Attempts (narrow) -->
+                            <DataGridTextColumn Header="Attempts"
+                                                Binding="{Binding AttemptsText}"
+                                                Width="85"
+                                                ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                            <!-- HTTP (narrow) -->
+                            <DataGridTextColumn Header="HTTP"
+                                                Binding="{Binding LastStatusCode}"
+                                                Width="70"
+                                                ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                            <!-- Next Attempt (fixed, no wrap) -->
+                            <DataGridTextColumn Header="Next Attempt"
+                                                Binding="{Binding NextAttemptAtUtc, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}"
+                                                Width="155"
+                                                ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                            <!-- Last Attempt (fixed, no wrap) -->
+                            <DataGridTextColumn Header="Last Attempt"
+                                                Binding="{Binding LastAttemptAtUtc, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}"
+                                                Width="155"
+                                                ElementStyle="{StaticResource DataGridTextLeftStyle}"/>
+
+                            <!-- External Ref (takes remaining space, with ellipsis and tooltip) -->
+                            <DataGridTemplateColumn Header="External Ref" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ExternalReference}"
+                                                   ToolTip="{Binding ExternalReference}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"
+                                                   Padding="4,0"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+
+                            <!-- Error (takes remaining space) -->
+                            <DataGridTemplateColumn Header="Error" Width="1.2*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding LastErrorMessage}"
+                                                   ToolTip="{Binding LastErrorMessage}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"
+                                                   Padding="4,0"
+                                                   Foreground="{DynamicResource DangerBrush}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Empty State Message when Items is empty -->
+                    <Border Visibility="{Binding Items.Count, Converter={x:Null}}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="🔄"
+                                       FontSize="28"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,0,0,8"/>
+                            <TextBlock Text="No sync items found."
+                                       FontSize="14"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 4. Details Panel at bottom: Collapsible when no row selected, ~240px tall -->
+                <Grid Grid.Row="3">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedItem, Converter={x:Null}}" Value="False">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="12"/>
+                        <RowDefinition Height="240"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Divider -->
+                    <Separator Grid.Row="0"
+                               Margin="0,5"
+                               Background="{DynamicResource BorderBrushDefault}"/>
+
+                    <!-- Tabbed Details -->
+                    <TabControl Grid.Row="1"
+                                Style="{StaticResource SegmentedTabControlStyle}">
+                        <!-- Payload Tab -->
+                        <TabItem Header="Payload" Style="{StaticResource SegmentedTabItemStyle}">
+                            <Grid Margin="0,6,0,0">
+                                <Border Background="{DynamicResource SurfaceSoftBrush}"
+                                        BorderBrush="{DynamicResource BorderBrushDefault}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="10">
+                                    <TextBox Text="{Binding PayloadPreview}"
+                                             AcceptsReturn="True"
+                                             AcceptsTab="True"
+                                             IsReadOnly="True"
+                                             VerticalScrollBarVisibility="Auto"
+                                             HorizontalScrollBarVisibility="Auto"
+                                             TextWrapping="NoWrap"
+                                             Background="Transparent"
+                                             BorderThickness="0"
+                                             FontFamily="Consolas, Cascadia Code, Courier New"
+                                             FontSize="12"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </Border>
+                                <Button Content="Copy"
+                                        Style="{StaticResource SmallSecondaryButtonStyle}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,8,8,0"
+                                        Click="CopyPayload_Click"/>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Profile Tab -->
+                        <TabItem Header="Profile" Style="{StaticResource SegmentedTabItemStyle}">
+                            <Grid Margin="0,6,0,0">
+                                <Border Background="{DynamicResource SurfaceSoftBrush}"
+                                        BorderBrush="{DynamicResource BorderBrushDefault}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="10">
+                                    <TextBox Text="{Binding ProfilePreview}"
+                                             AcceptsReturn="True"
+                                             AcceptsTab="True"
+                                             IsReadOnly="True"
+                                             VerticalScrollBarVisibility="Auto"
+                                             HorizontalScrollBarVisibility="Auto"
+                                             TextWrapping="NoWrap"
+                                             Background="Transparent"
+                                             BorderThickness="0"
+                                             FontFamily="Consolas, Cascadia Code, Courier New"
+                                             FontSize="12"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </Border>
+                                <Button Content="Copy"
+                                        Style="{StaticResource SmallSecondaryButtonStyle}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,8,8,0"
+                                        Click="CopyProfile_Click"/>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Response Tab -->
+                        <TabItem Header="Response" Style="{StaticResource SegmentedTabItemStyle}">
+                            <Grid Margin="0,6,0,0">
+                                <Border Background="{DynamicResource SurfaceSoftBrush}"
+                                        BorderBrush="{DynamicResource BorderBrushDefault}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="10">
+                                    <TextBox Text="{Binding ResponsePreview}"
+                                             AcceptsReturn="True"
+                                             AcceptsTab="True"
+                                             IsReadOnly="True"
+                                             VerticalScrollBarVisibility="Auto"
+                                             HorizontalScrollBarVisibility="Auto"
+                                             TextWrapping="NoWrap"
+                                             Background="Transparent"
+                                             BorderThickness="0"
+                                             FontFamily="Consolas, Cascadia Code, Courier New"
+                                             FontSize="12"
+                                             Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </Border>
+                                <Button Content="Copy"
+                                        Style="{StaticResource SmallSecondaryButtonStyle}"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Margin="0,8,8,0"
+                                        Click="CopyResponse_Click"/>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Attempts Tab (DataGrid) -->
+                        <TabItem Header="Attempts" Style="{StaticResource SegmentedTabItemStyle}">
+                            <Border Margin="0,6,0,0"
+                                    Background="{DynamicResource SurfaceSoftBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushDefault}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="4">
+                                <DataGrid Style="{StaticResource OperatorDataGridStyle}"
+                                          ItemsSource="{Binding Attempts}"
+                                          ColumnHeaderStyle="{StaticResource TableHeaderStyle}"
+                                          AutoGenerateColumns="False"
+                                          IsReadOnly="True"
+                                          RowHeight="32">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="#" Binding="{Binding AttemptNumber}" Width="50"/>
+                                        <DataGridTextColumn Header="Started" Binding="{Binding StartedAtUtc, StringFormat='{}{0:HH:mm:ss}'}" Width="110"/>
+                                        <DataGridTextColumn Header="Completed" Binding="{Binding CompletedAtUtc, StringFormat='{}{0:HH:mm:ss}'}" Width="110"/>
+                                        <DataGridTextColumn Header="Ms" Binding="{Binding DurationMilliseconds}" Width="70"/>
+                                        <DataGridTextColumn Header="HTTP" Binding="{Binding StatusCode}" Width="65"/>
+                                        <DataGridCheckBoxColumn Header="Success" Binding="{Binding WasSuccessful}" Width="75"/>
+                                        <DataGridTextColumn Header="Type" Binding="{Binding ErrorType}" Width="120"/>
+                                        <DataGridTextColumn Header="Error" Binding="{Binding ErrorMessage}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Border>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>
