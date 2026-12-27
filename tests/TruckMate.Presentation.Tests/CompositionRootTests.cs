@@ -6,9 +6,11 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using TruckMate.Application.Abstractions.Anpr;
+using TruckMate.Application.Abstractions.Hardware;
 using TruckMate.Application.DependencyInjection;
 using TruckMate.Infrastructure.Anpr;
 using TruckMate.Infrastructure.DependencyInjection;
+using TruckMate.Infrastructure.Hardware.Lights;
 using TruckMate.Presentation.Wpf;
 using TruckMate.Presentation.Wpf.ViewModels.Operator;
 using TruckMate.Presentation.Wpf.ViewModels.SuperAdmin;
@@ -68,6 +70,12 @@ public sealed class CompositionRootTests
         viewModel.AnprSettings.Should().NotBeNull();
         viewModel.AnprSettings.StatusText.Should().Be("Disabled");
         viewModel.AnprSettings.IsEnabled.Should().BeFalse();
+
+        viewModel.TrafficLightSettings.Should().NotBeNull();
+        viewModel.TrafficLightSettings.StatusText.Should().Be("Disabled");
+        viewModel.TrafficLightSettings.IsEnabled.Should().BeFalse();
+        provider.GetRequiredService<ITrafficLightService>().Should().BeSameAs(provider.GetRequiredService<SerialTrafficLightController>());
+        provider.GetRequiredService<ITrafficLightController>().Should().BeSameAs(provider.GetRequiredService<SerialTrafficLightController>());
     });
 
     [Fact]
@@ -92,5 +100,6 @@ public sealed class CompositionRootTests
         using var provider = BuildRealComposition();
 
         provider.GetServices<IHostedService>().OfType<AnprHostedService>().Should().ContainSingle();
+        provider.GetServices<IHostedService>().OfType<TrafficLightHostedService>().Should().ContainSingle();
     });
 }

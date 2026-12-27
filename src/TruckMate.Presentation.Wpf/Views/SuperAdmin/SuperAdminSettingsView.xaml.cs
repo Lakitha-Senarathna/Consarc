@@ -1,4 +1,4 @@
-﻿using System.Windows.Controls;
+using System.Windows.Controls;
 using TruckMate.Presentation.Wpf.Common;
 using TruckMate.Presentation.Wpf.ViewModels.SuperAdmin;
 
@@ -15,6 +15,7 @@ public partial class SuperAdminSettingsView : UserControl
             token.ThrowIfCancellationRequested();
             await viewModel.LoadAsync();
             await viewModel.AnprSettings.LoadAsync(token);
+            await viewModel.TrafficLightSettings.LoadAsync(token);
         });
     }
 }

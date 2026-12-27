@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using TruckMate.Application.Abstractions.Mobile;
 using TruckMate.Application.Abstractions.Security;
 using TruckMate.Application.Features.Audit.Services;
@@ -6,6 +6,7 @@ using TruckMate.Application.Features.Anpr.Services;
 using TruckMate.Application.Features.Bags.Services;
 using TruckMate.Application.Features.Erp.GatePass;
 using TruckMate.Application.Features.Erp.Services;
+using TruckMate.Application.Features.Hardware.Services;
 using TruckMate.Application.Features.MasterData.Services;
 using TruckMate.Application.Features.Reports.Services;
 using TruckMate.Application.Features.Security.Services;
@@ -62,6 +63,7 @@ public static class ApplicationServiceRegistration
         services.AddSingleton<ErpOutboundFieldCatalog>();
 
         services.AddScoped<AnprConfigurationService>();
+        services.AddScoped<TrafficLightConfigurationService>();
 
         services.AddScoped<SystemSettingsManagementService>();
         services.AddScoped<SettingsStartupValidationService>();

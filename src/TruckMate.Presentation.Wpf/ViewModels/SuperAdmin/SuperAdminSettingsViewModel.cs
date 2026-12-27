@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using TruckMate.Application.Abstractions.System;
 using TruckMate.Application.DTOs.Settings;
 using TruckMate.Application.Features.Settings.Services;
@@ -16,6 +16,9 @@ public sealed class SuperAdminSettingsViewModel : ViewModelBase
 
     /// <summary>ANPR camera section (own view model, own live status updates).</summary>
     public AnprCameraSettingsViewModel AnprSettings { get; }
+
+    /// <summary>ESP32 traffic light section (own view model, own live status updates).</summary>
+    public TrafficLightSettingsViewModel TrafficLightSettings { get; }
 
     public ObservableCollection<ServiceToggleDto> FeatureToggles { get; } = new();
     public ObservableCollection<CameraSettingDto> Cameras { get; } = new();
@@ -262,12 +265,14 @@ public sealed class SuperAdminSettingsViewModel : ViewModelBase
         SystemSettingsManagementService settingsService,
         DialogService dialogService,
         IExceptionLogger exceptionLogger,
-        AnprCameraSettingsViewModel anprSettings)
+        AnprCameraSettingsViewModel anprSettings,
+        TrafficLightSettingsViewModel trafficLightSettings)
     {
         _settingsService = settingsService;
         _dialogService = dialogService;
         _exceptionLogger = exceptionLogger;
         AnprSettings = anprSettings ?? throw new ArgumentNullException(nameof(anprSettings));
+        TrafficLightSettings = trafficLightSettings ?? throw new ArgumentNullException(nameof(trafficLightSettings));
 
         RefreshCommand = new AsyncRelayCommand(LoadAsync, () => !IsBusy);
         SaveIndicatorCommand = new AsyncRelayCommand(SaveIndicatorAsync, () => !IsBusy);
@@ -551,6 +556,13 @@ public sealed class SuperAdminSettingsViewModel : ViewModelBase
         .Add("SelectedCameraId", SelectedCamera?.Id);
 
         return LogSafelyAsync(_exceptionLogger, exception, title, methodName, context);
+    }
+
+    public override void Dispose()
+    {
+        AnprSettings.Dispose();
+        TrafficLightSettings.Dispose();
+        base.Dispose();
     }
 }
 

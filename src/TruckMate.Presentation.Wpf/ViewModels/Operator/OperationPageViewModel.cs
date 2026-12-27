@@ -11,6 +11,7 @@ using TruckMate.Application.DTOs.Transactions;
 using TruckMate.Application.Anpr;
 using TruckMate.Application.Features.Settings.Services;
 using TruckMate.Application.Features.Transactions.Services;
+using TruckMate.Application.Hardware.Lights;
 using TruckMate.Application.Hardware.Models;
 using TruckMate.Domain.Enums;
 using TruckMate.Presentation.Wpf.Common;
@@ -43,7 +44,8 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
         Func<FirstWeightWindow> firstWeightWindowFactory,
         Func<SecondWeightWindow> secondWeightWindowFactory,
         ErpQueueAttentionMonitor attentionMonitor,
-        IAnprCameraService anprCameraService)
+        IAnprCameraService anprCameraService,
+        ITrafficLightService? trafficLightService = null)
     {
         _attentionMonitor = attentionMonitor ?? throw new ArgumentNullException(nameof(attentionMonitor));
         _transactionService = transactionService ?? throw new ArgumentNullException(nameof(transactionService));
@@ -93,6 +95,33 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
         ApplyAnprStatus(_anprCamera.Status);
         _anprCamera.PlateDetected += _plateDetectedHandler;
         _anprCamera.StatusChanged += _anprStatusHandler;
+
+        _trafficLightService = trafficLightService ?? DisabledTrafficLightService.Instance;
+        SetTrafficLightLeftCommand = new AsyncRelayCommand(
+            ct => SendTrafficLightSignalAsync(TrafficLightSignalState.LeftGreen, ct),
+            CanSendTrafficLightCommand);
+        SetTrafficLightRightCommand = new AsyncRelayCommand(
+            ct => SendTrafficLightSignalAsync(TrafficLightSignalState.RightGreen, ct),
+            CanSendTrafficLightCommand);
+        SetTrafficLightAllRedCommand = new AsyncRelayCommand(
+            ct => SendTrafficLightSignalAsync(TrafficLightSignalState.AllRed, ct),
+            CanSendTrafficLightCommand);
+
+        _trafficLightStatusHandler = (_, status) =>
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher is null || IsDisposed)
+                return;
+
+            dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!IsDisposed)
+                    ApplyTrafficLightStatus(status);
+            }));
+        };
+
+        ApplyTrafficLightStatus(_trafficLightService.Status);
+        _trafficLightService.StatusChanged += _trafficLightStatusHandler;
     }
 
     public Task InitializeAsync(CancellationToken cancellationToken = default) => LoadCoreAsync(skipIfInitialized: true);
@@ -598,11 +627,220 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private readonly ITrafficLightService _trafficLightService;
+    private readonly EventHandler<TrafficLightStatus> _trafficLightStatusHandler;
+    private string _trafficLightStatus = "Disabled";
+    private string _trafficLightStatusKind = "Idle";
+    private bool _isTrafficLightEnabled;
+    private bool _isTrafficLightLeftGreen;
+    private bool _isTrafficLightRightGreen;
+    private bool _isTrafficLightAllRed = true;
+    private bool _isTrafficLightBusy;
+    private string _trafficLightSignalSummary = "Left: RED  |  Right: RED";
+    private string _trafficLightFeedbackMessage = string.Empty;
+    private string _trafficLightFeedbackKind = "Info";
+
+    public AsyncRelayCommand SetTrafficLightLeftCommand { get; }
+    public AsyncRelayCommand SetTrafficLightRightCommand { get; }
+    public AsyncRelayCommand SetTrafficLightAllRedCommand { get; }
+
     public string BarrierLeftStatus => "Ready";
     public string BarrierRightStatus => "Ready";
-    public string TrafficLightStatus => "Ready";
+    public string TrafficLightStatus
+    {
+        get => _trafficLightStatus;
+        private set => SetProperty(ref _trafficLightStatus, value);
+    }
+
+    /// <summary>Idle, Ok, Warning or Error.</summary>
+    public string TrafficLightStatusKind
+    {
+        get => _trafficLightStatusKind;
+        private set => SetProperty(ref _trafficLightStatusKind, value);
+    }
+
+    public bool IsTrafficLightEnabled
+    {
+        get => _isTrafficLightEnabled;
+        private set
+        {
+            if (SetProperty(ref _isTrafficLightEnabled, value))
+            {
+                OnPropertyChanged(nameof(IsTrafficLightDisabled));
+                RaiseTrafficLightCommandsCanExecute();
+            }
+        }
+    }
+
+    public bool IsTrafficLightDisabled => !IsTrafficLightEnabled;
+
+    public bool IsTrafficLightLeftGreen
+    {
+        get => _isTrafficLightLeftGreen;
+        private set => SetProperty(ref _isTrafficLightLeftGreen, value);
+    }
+
+    public bool IsTrafficLightRightGreen
+    {
+        get => _isTrafficLightRightGreen;
+        private set => SetProperty(ref _isTrafficLightRightGreen, value);
+    }
+
+    public bool IsTrafficLightAllRed
+    {
+        get => _isTrafficLightAllRed;
+        private set => SetProperty(ref _isTrafficLightAllRed, value);
+    }
+
+    public bool IsTrafficLightBusy
+    {
+        get => _isTrafficLightBusy;
+        private set
+        {
+            if (SetProperty(ref _isTrafficLightBusy, value))
+                RaiseTrafficLightCommandsCanExecute();
+        }
+    }
+
+    public string TrafficLightSignalSummary
+    {
+        get => _trafficLightSignalSummary;
+        private set => SetProperty(ref _trafficLightSignalSummary, value);
+    }
+
+    public string TrafficLightFeedbackMessage
+    {
+        get => _trafficLightFeedbackMessage;
+        private set
+        {
+            if (SetProperty(ref _trafficLightFeedbackMessage, value))
+                OnPropertyChanged(nameof(HasTrafficLightFeedback));
+        }
+    }
+
+    public bool HasTrafficLightFeedback => !string.IsNullOrWhiteSpace(TrafficLightFeedbackMessage);
+
+    public string TrafficLightFeedbackKind
+    {
+        get => _trafficLightFeedbackKind;
+        private set => SetProperty(ref _trafficLightFeedbackKind, value);
+    }
+
     public string CameraStatus => "Ready";
     public string IndicatorStatus => _indicatorStateStore.CurrentConnectionState.HealthStatus.ToString();
+
+    private bool CanSendTrafficLightCommand() => !IsTrafficLightBusy && IsTrafficLightEnabled;
+
+    private void RaiseTrafficLightCommandsCanExecute()
+    {
+        SetTrafficLightLeftCommand.RaiseCanExecuteChanged();
+        SetTrafficLightRightCommand.RaiseCanExecuteChanged();
+        SetTrafficLightAllRedCommand.RaiseCanExecuteChanged();
+    }
+
+    private async Task SendTrafficLightSignalAsync(TrafficLightSignalState state, CancellationToken cancellationToken)
+    {
+        if (IsTrafficLightBusy || IsDisposed)
+            return;
+
+        try
+        {
+            IsTrafficLightBusy = true;
+            var result = await _trafficLightService.SendSignalAsync(state, cancellationToken);
+            ApplyTrafficLightStatus(result.Status);
+
+            TrafficLightFeedbackKind = result.Success ? "Success" : "Error";
+            TrafficLightFeedbackMessage = result.Message;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            await LogSafelyAsync(
+                _exceptionLogger,
+                ex,
+                "Traffic light command failed",
+                nameof(SendTrafficLightSignalAsync),
+                new ExceptionLogContext { MethodName = nameof(SendTrafficLightSignalAsync) }
+                    .Add("SignalState", state.ToString()));
+
+            TrafficLightFeedbackKind = "Error";
+            TrafficLightFeedbackMessage = "Traffic light command failed. The error was logged.";
+        }
+        finally
+        {
+            IsTrafficLightBusy = false;
+        }
+    }
+
+    private void ApplyTrafficLightStatus(TrafficLightStatus status)
+    {
+        IsTrafficLightEnabled = status.IsEnabled;
+
+        TrafficLightStatus = status.ConnectionState switch
+        {
+            TrafficLightConnectionState.Disabled => "Disabled",
+            TrafficLightConnectionState.Disconnected => "Disconnected",
+            TrafficLightConnectionState.Connecting => "Connecting...",
+            TrafficLightConnectionState.Connected => string.IsNullOrWhiteSpace(status.PortName)
+                ? "Connected"
+                : $"Connected ({status.PortName})",
+            TrafficLightConnectionState.ConnectionError => "Error",
+            _ => status.ConnectionState.ToString()
+        };
+
+        TrafficLightStatusKind = status.ConnectionState switch
+        {
+            TrafficLightConnectionState.Connected => "Ok",
+            TrafficLightConnectionState.Connecting => "Warning",
+            TrafficLightConnectionState.ConnectionError => "Error",
+            _ => "Idle"
+        };
+
+        IsTrafficLightLeftGreen = status.ActiveSignal == TrafficLightSignalState.LeftGreen;
+        IsTrafficLightRightGreen = status.ActiveSignal == TrafficLightSignalState.RightGreen;
+        IsTrafficLightAllRed = status.ActiveSignal is TrafficLightSignalState.AllRed or TrafficLightSignalState.Unknown;
+
+        TrafficLightSignalSummary = status.ActiveSignal switch
+        {
+            TrafficLightSignalState.LeftGreen => "Left: GREEN  |  Right: RED",
+            TrafficLightSignalState.RightGreen => "Left: RED  |  Right: GREEN",
+            _ => "Left: RED  |  Right: RED"
+        };
+
+        if (status.ConnectionState == TrafficLightConnectionState.ConnectionError &&
+            !string.IsNullOrWhiteSpace(status.LastError))
+        {
+            TrafficLightFeedbackKind = "Error";
+            TrafficLightFeedbackMessage = status.LastError!;
+        }
+        else if (status.ConnectionState == TrafficLightConnectionState.Disabled)
+        {
+            TrafficLightFeedbackKind = "Info";
+            TrafficLightFeedbackMessage = string.Empty;
+        }
+    }
+
+    private sealed class DisabledTrafficLightService : ITrafficLightService
+    {
+        public static DisabledTrafficLightService Instance { get; } = new();
+
+        public TrafficLightStatus Status => TrafficLightStatus.Initial;
+        public event EventHandler<TrafficLightStatus>? StatusChanged { add { } remove { } }
+        public IReadOnlyList<string> GetAvailablePorts() => Array.Empty<string>();
+        public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task ApplyConfigurationAsync(TrafficLightSettings settings, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<TrafficLightCommandResult> ConnectAsync(string portName, int baudRate = TrafficLightSettings.DefaultBaudRate, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new TrafficLightCommandResult(false, "Traffic light service is unavailable.", Status));
+        public Task DisconnectAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<TrafficLightCommandResult> SendSignalAsync(TrafficLightSignalState state, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new TrafficLightCommandResult(false, "Traffic light is disabled.", Status));
+        public Task SetAllRedAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task SetLeftGreenAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task SetRightGreenAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
 
     private static string GetStabilityStatus(IndicatorReading reading)
     {
@@ -618,10 +856,14 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
             return;
 
         ProceedCommand.Cancel();
+        SetTrafficLightLeftCommand.Cancel();
+        SetTrafficLightRightCommand.Cancel();
+        SetTrafficLightAllRedCommand.Cancel();
         base.Dispose();
         _indicatorStateStore.ReadingChanged -= _readingChangedHandler;
         _anprCamera.PlateDetected -= _plateDetectedHandler;
         _anprCamera.StatusChanged -= _anprStatusHandler;
+        _trafficLightService.StatusChanged -= _trafficLightStatusHandler;
     }
 }
 

@@ -870,6 +870,7 @@ public partial class App : System.Windows.Application
         services.AddTransient<SuperAdminGatePassErpViewModel>();
         services.AddTransient<SuperAdminSettingsViewModel>();
         services.AddTransient<AnprCameraSettingsViewModel>();
+        services.AddTransient<TrafficLightSettingsViewModel>();
         services.AddTransient<SuperAdminAuditViewModel>();
         services.AddTransient<SuperAdminLicenseViewModel>();
         services.AddTransient<SystemErrorReportsViewModel>();

@@ -12,6 +12,9 @@ public static class TruckMateRuntimePaths
     /// <summary>File name of the per-workstation ANPR settings inside <see cref="ConfigDirectory"/>.</summary>
     public const string AnprSettingsFileName = "anpr-camera.json";
 
+    /// <summary>File name of the per-workstation ESP32 traffic light settings inside <see cref="ConfigDirectory"/>.</summary>
+    public const string TrafficLightSettingsFileName = "traffic-light.json";
+
     /// <summary>
     /// Environment variable that redirects every runtime folder (logs, config, PDFs, backups) to another root. It exists only
     /// so development and automated UI checks never touch the real customer folder; it is not set on a customer PC.
@@ -36,6 +39,9 @@ public static class TruckMateRuntimePaths
 
     /// <summary>The per-workstation ANPR settings file (credentials protected with DPAPI).</summary>
     public static string AnprSettingsFile => Path.Combine(ConfigDirectory, AnprSettingsFileName);
+
+    /// <summary>The per-workstation traffic light serial settings file.</summary>
+    public static string TrafficLightSettingsFile => Path.Combine(ConfigDirectory, TrafficLightSettingsFileName);
 
     /// <summary>
     /// The LocalDB database files (MDF/LDF). Deliberately NOT created by <see cref="EnsureDirectories"/>: the database

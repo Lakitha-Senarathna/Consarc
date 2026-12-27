@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using TruckMate.Application.Abstractions.Anpr;
@@ -128,7 +128,15 @@ public static class InfrastructureServiceRegistration
 
         services.AddScoped<ICameraService, MockCameraService>();
         services.AddScoped<IBarrierController, MockBarrierController>();
-        services.AddScoped<ITrafficLightController, MockTrafficLightController>();
+
+        // ESP32 serial traffic light controller (disabled until configured in SuperAdmin Settings).
+        services.AddSingleton<ISerialPortEnumerator, SystemSerialPortEnumerator>();
+        services.AddSingleton<ITrafficLightSettingsStore>(_ =>
+            new TrafficLightSettingsFileStore(TruckMateRuntimePaths.TrafficLightSettingsFile));
+        services.AddSingleton<SerialTrafficLightController>();
+        services.AddSingleton<ITrafficLightService>(sp => sp.GetRequiredService<SerialTrafficLightController>());
+        services.AddSingleton<ITrafficLightController>(sp => sp.GetRequiredService<SerialTrafficLightController>());
+        services.AddHostedService<TrafficLightHostedService>();
 
         services.AddScoped<IPrintService, StubPrintService>();
         services.AddScoped<IPdfGenerator, QuestPdfGenerator>();

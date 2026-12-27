@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Operator.Pages.OperationPage"
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Operator.Pages.OperationPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent">
@@ -20,107 +20,290 @@
                 <ColumnDefinition Width="300"/>
             </Grid.ColumnDefinitions>
 
-            <!-- LEFT: Hardware Status -->
-            <Border Grid.Column="0" Style="{StaticResource OperatorCardStyle}">
-                <StackPanel>
-                    <TextBlock Text="Hardware Status"
-                               Style="{StaticResource OperatorValueStyle}"
-                               Margin="0,0,0,12"/>
-
+            <!-- LEFT: Hardware Status + Traffic Light Control -->
+            <StackPanel Grid.Column="0">
+                <Border Style="{StaticResource OperatorCardStyle}" Margin="8,8,8,4">
                     <StackPanel>
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                        <TextBlock Text="Hardware Status"
+                                   Style="{StaticResource OperatorValueStyle}"
+                                   Margin="0,0,0,12"/>
 
-                            <TextBlock Text="Barrier Left"
-                                       Style="{StaticResource OperatorLabelStyle}"/>
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Ellipse Width="10" Height="10"
-                                         Fill="{DynamicResource SuccessBrush}"
-                                         VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding BarrierLeftStatus}"
-                                           Margin="6,0,0,0"
-                                           FontWeight="SemiBold"/>
-                            </StackPanel>
-                        </Grid>
+                                <TextBlock Text="Barrier Left"
+                                           Style="{StaticResource OperatorLabelStyle}"/>
 
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Ellipse Width="10" Height="10"
+                                             Fill="{DynamicResource SuccessBrush}"
+                                             VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding BarrierLeftStatus}"
+                                               Margin="6,0,0,0"
+                                               FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Grid>
 
-                            <TextBlock Text="Barrier Right"
-                                       Style="{StaticResource OperatorLabelStyle}"/>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Ellipse Width="10" Height="10"
-                                         Fill="{DynamicResource WarningBrush}"/>
-                                <TextBlock Text="{Binding BarrierRightStatus}"
-                                           Margin="6,0,0,0"
-                                           FontWeight="SemiBold"/>
-                            </StackPanel>
-                        </Grid>
+                                <TextBlock Text="Barrier Right"
+                                           Style="{StaticResource OperatorLabelStyle}"/>
 
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Ellipse Width="10" Height="10"
+                                             Fill="{DynamicResource WarningBrush}"/>
+                                    <TextBlock Text="{Binding BarrierRightStatus}"
+                                               Margin="6,0,0,0"
+                                               FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Grid>
 
-                            <TextBlock Text="Traffic Light"
-                                       Style="{StaticResource OperatorLabelStyle}"/>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Ellipse Width="10" Height="10"
-                                         Fill="{DynamicResource SuccessBrush}"/>
-                                <TextBlock Text="{Binding TrafficLightStatus}"
-                                           Margin="6,0,0,0"
-                                           FontWeight="SemiBold"/>
-                            </StackPanel>
-                        </Grid>
+                                <TextBlock Text="Traffic Light"
+                                           Style="{StaticResource OperatorLabelStyle}"/>
 
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Ellipse Width="10" Height="10" VerticalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding TrafficLightStatusKind}" Value="Ok">
+                                                        <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding TrafficLightStatusKind}" Value="Warning">
+                                                        <Setter Property="Fill" Value="{DynamicResource WarningBrush}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding TrafficLightStatusKind}" Value="Error">
+                                                        <Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Text="{Binding TrafficLightStatus}"
+                                               Margin="6,0,0,0"
+                                               FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Grid>
 
-                            <TextBlock Text="Camera"
-                                       Style="{StaticResource OperatorLabelStyle}"/>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Ellipse Width="10" Height="10"
-                                         Fill="{DynamicResource AccentBrush}"/>
-                                <TextBlock Text="{Binding CameraStatus}"
-                                           Margin="6,0,0,0"
-                                           FontWeight="SemiBold"/>
-                            </StackPanel>
-                        </Grid>
+                                <TextBlock Text="Camera"
+                                           Style="{StaticResource OperatorLabelStyle}"/>
 
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Ellipse Width="10" Height="10"
+                                             Fill="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="{Binding CameraStatus}"
+                                               Margin="6,0,0,0"
+                                               FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Grid>
 
-                            <TextBlock Text="Indicator"
-                                       Style="{StaticResource OperatorLabelStyle}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Ellipse Width="10" Height="10"
-                                         Fill="{DynamicResource SuccessBrush}"/>
-                                <TextBlock Text="{Binding IndicatorStatus}"
-                                           Margin="6,0,0,0"
-                                           FontWeight="SemiBold"/>
-                            </StackPanel>
-                        </Grid>
+                                <TextBlock Text="Indicator"
+                                           Style="{StaticResource OperatorLabelStyle}"/>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Ellipse Width="10" Height="10"
+                                             Fill="{DynamicResource SuccessBrush}"/>
+                                    <TextBlock Text="{Binding IndicatorStatus}"
+                                               Margin="6,0,0,0"
+                                               FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </Border>
+
+                <!-- Manual Traffic Light Control (ESP32) -->
+                <Border Style="{StaticResource OperatorCardStyle}" Margin="8,4,8,8">
+                    <StackPanel>
+                        <TextBlock Text="Traffic Light Control"
+                                   Style="{StaticResource OperatorValueStyle}"
+                                   Margin="0,0,0,10"/>
+
+                        <!-- Visual Left / Right lamps -->
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0"
+                                    Background="{DynamicResource SurfaceAltBrush}"
+                                    CornerRadius="10"
+                                    Padding="8">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="LEFT"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               Margin="0,0,0,6"/>
+                                    <Ellipse Width="26" Height="26" HorizontalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsTrafficLightLeftGreen}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2"
+                                    Background="{DynamicResource SurfaceAltBrush}"
+                                    CornerRadius="10"
+                                    Padding="8">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="RIGHT"
+                                               FontSize="11"
+                                               FontWeight="Bold"
+                                               HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               Margin="0,0,0,6"/>
+                                    <Ellipse Width="26" Height="26" HorizontalAlignment="Center">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsTrafficLightRightGreen}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="{Binding TrafficLightSignalSummary}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="0,0,0,10"/>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    Content="LEFT Green"
+                                    Height="36"
+                                    Focusable="False"
+                                    Command="{Binding SetTrafficLightLeftCommand}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsTrafficLightLeftGreen}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource SuccessBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                            <Button Grid.Column="2"
+                                    Content="RIGHT Green"
+                                    Height="36"
+                                    Focusable="False"
+                                    Command="{Binding SetTrafficLightRightCommand}">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsTrafficLightRightGreen}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource SuccessBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
+                                                <Setter Property="Foreground" Value="White"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+
+                        <Button Content="No Vehicle (All Red)"
+                                Height="36"
+                                Focusable="False"
+                                Command="{Binding SetTrafficLightAllRedCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsTrafficLightAllRed}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                                            <Setter Property="Foreground" Value="White"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+
+                        <TextBlock Text="Configure in SuperAdmin Settings → Traffic Light."
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="0,8,0,0"
+                                   Visibility="{Binding IsTrafficLightDisabled, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                        <TextBlock Text="{Binding TrafficLightFeedbackMessage}"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Margin="0,8,0,0"
+                                   Visibility="{Binding HasTrafficLightFeedback, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TrafficLightFeedbackKind}" Value="Success">
+                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding TrafficLightFeedbackKind}" Value="Error">
+                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
             <!-- CENTER: Operation Flow -->
             <Border Grid.Column="1" Style="{StaticResource OperatorCardStyle}">
