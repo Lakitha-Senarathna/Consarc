@@ -17,7 +17,7 @@ namespace TruckMate.Infrastructure.Anpr;
 /// <item>Plate events are de-duplicated and raised synchronously on the listener task; no queue exists to grow.</item>
 /// </list>
 /// </summary>
-public sealed class AnprCameraService : IAnprCameraService, IDisposable, IAsyncDisposable
+public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvider, IDisposable, IAsyncDisposable
 {
     private readonly IAnprSettingsStore _store;
     private readonly AnprServiceOptions _options;
@@ -27,6 +27,7 @@ public sealed class AnprCameraService : IAnprCameraService, IDisposable, IAsyncD
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _statusSync = new();
     private readonly object _duplicateSync = new();
+    private readonly object _snapshotSync = new();
 
     private ListenerHandle? _listener;
     private AnprServiceStatus _status = AnprServiceStatus.Initial;
@@ -36,6 +37,9 @@ public sealed class AnprCameraService : IAnprCameraService, IDisposable, IAsyncD
 
     private string? _lastPlate;
     private DateTime _lastPlateSeenUtc;
+    private string? _latestEventPlate;
+    private DateTime _latestEventUtc;
+    private CapturedSnapshot? _latestSnapshot;
     private volatile string? _redactPassword;
     private AnprCameraSettings? _appliedSettings;
 
@@ -284,6 +288,13 @@ public sealed class AnprCameraService : IAnprCameraService, IDisposable, IAsyncD
             _lastPlateSeenUtc = DateTime.MinValue;
         }
 
+        lock (_snapshotSync)
+        {
+            _latestEventPlate = null;
+            _latestEventUtc = DateTime.MinValue;
+            _latestSnapshot = null;
+        }
+
         return _activeGeneration;
     }
 
@@ -406,7 +417,7 @@ public sealed class AnprCameraService : IAnprCameraService, IDisposable, IAsyncD
 
     private async Task ReadStreamAsync(AnprStreamConnection connection, int generation, CancellationToken token)
     {
-        var framer = connection.CreateFramer(_options);
+        var framer = connection.CreateFramer(_options, captureImages: _options.MaxSnapshotBytes > 0);
         using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(token);
 
         while (true)
@@ -436,8 +447,16 @@ public sealed class AnprCameraService : IAnprCameraService, IDisposable, IAsyncD
 
     private void ProcessPart(AnprStreamPart part, int generation)
     {
-        // Pictures (JPEG) and oversized text are skipped by the framer without being buffered.
-        if (!part.IsText || part.Body is null)
+        if (!part.IsText)
+        {
+            if (part.Oversized)
+                Interlocked.Increment(ref _rejectedEvents);
+            else if (part.Body is { Length: > 0 } && MultipartAnprFramer.IsImage(part.ContentType))
+                HandleImagePart(part);
+            return;
+        }
+
+        if (part.Body is null)
         {
             if (part.Oversized)
                 Interlocked.Increment(ref _rejectedEvents);
@@ -448,6 +467,7 @@ public sealed class AnprCameraService : IAnprCameraService, IDisposable, IAsyncD
         switch (result.Kind)
         {
             case AnprParseKind.Plate:
+                RecordLatestEventPlate(result.Plate!);
                 HandlePlate(result, generation);
                 break;
             case AnprParseKind.Heartbeat:
@@ -489,6 +509,87 @@ public sealed class AnprCameraService : IAnprCameraService, IDisposable, IAsyncD
         Interlocked.Increment(ref _platesPublished);
         RaiseSafely(PlateDetected, new AnprPlateDetection(plate, result.RawPlate ?? plate, result.Confidence, now));
     }
+
+    public async Task<byte[]?> TryGetOrCaptureSnapshotAsync(string? vehicleNumber, CancellationToken cancellationToken = default)
+    {
+        var normalizedVehicle = AnprPlateNormalizer.Normalize(vehicleNumber);
+        var now = DateTime.UtcNow;
+
+        lock (_snapshotSync)
+        {
+            if (_latestSnapshot is { } cached && now - cached.CapturedAtUtc <= _options.SnapshotMaxAge)
+            {
+                if (string.IsNullOrEmpty(normalizedVehicle)
+                    || string.Equals(cached.Plate, normalizedVehicle, StringComparison.OrdinalIgnoreCase))
+                {
+                    return cached.ImageBytes;
+                }
+            }
+        }
+
+        var settings = _appliedSettings;
+        if (settings is null)
+        {
+            var loaded = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
+            settings = loaded.Settings;
+        }
+
+        if (!settings.IsEnabled)
+            return null;
+
+        var snapshotUri = AnprHttpStreamOpener.ResolveSnapshotUri(settings);
+        if (snapshotUri is null)
+            return null;
+
+        return await AnprHttpStreamOpener.TryFetchSnapshotAsync(
+            settings,
+            snapshotUri,
+            _options.MaxSnapshotBytes,
+            _options.SnapshotFetchTimeout,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private void RecordLatestEventPlate(string plate)
+    {
+        var now = DateTime.UtcNow;
+        lock (_snapshotSync)
+        {
+            _latestEventPlate = plate;
+            _latestEventUtc = now;
+            if (_latestSnapshot is not null
+                && !string.Equals(_latestSnapshot.Plate, plate, StringComparison.OrdinalIgnoreCase))
+            {
+                _latestSnapshot = null;
+            }
+        }
+    }
+
+    private void HandleImagePart(AnprStreamPart part)
+    {
+        var now = DateTime.UtcNow;
+        var disposition = part.ContentDisposition ?? string.Empty;
+        var isPlateCrop = disposition.Contains("licensePlate", StringComparison.OrdinalIgnoreCase);
+        var isFullFrame = !isPlateCrop;
+
+        lock (_snapshotSync)
+        {
+            if (string.IsNullOrEmpty(_latestEventPlate) || now - _latestEventUtc > TimeSpan.FromSeconds(10))
+                return;
+
+            // If this event already captured a full-frame truck photo, do not overwrite it with a tiny plate crop.
+            if (_latestSnapshot is { IsFullFrame: true } existing
+                && string.Equals(existing.Plate, _latestEventPlate, StringComparison.OrdinalIgnoreCase)
+                && now - existing.CapturedAtUtc <= TimeSpan.FromSeconds(10)
+                && !isFullFrame)
+            {
+                return;
+            }
+
+            _latestSnapshot = new CapturedSnapshot(_latestEventPlate, part.Body!, now, isFullFrame);
+        }
+    }
+
+    private sealed record CapturedSnapshot(string Plate, byte[] ImageBytes, DateTime CapturedAtUtc, bool IsFullFrame);
 
     private TimeSpan NextBackoff(int attempt)
     {

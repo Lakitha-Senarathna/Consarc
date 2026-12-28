@@ -11,12 +11,13 @@ public static class ReportPdfLayout
     public const float CellHorizontalPadding = 4f;
 
     public const float No = 20f;
-    public const float Ticket = 55f;
-    public const float Date = 52f;
-    public const float Vehicle = 55f;
-    public const float PurchaseOrder = 50f;
+    public const float Ticket = 48f;
+    public const float Date = 46f;
+    public const float Vehicle = 48f;
+    public const float Snapshot = 34f;
+    public const float PurchaseOrder = 44f;
     public const float Direction = 27f;
-    public const float Type = 35f;
+    public const float Type = 31f;
     public const float FirstWeight = 38f;
     public const float SecondWeight = 38f;
     public const float Bags = 30f;
@@ -25,13 +26,13 @@ public static class ReportPdfLayout
     public const float ScaleNet = 42f;
     public const float QualityDeduction = 48f;
     public const float FinalNet = 52f;
-    public const float Status = 45f;
+    public const float Status = 40f;
 
     /// <summary>Printable width of an A4 landscape page with 20pt margins.</summary>
     public const float UsableWidth = 841.89f - 40f;
 
     public static float FixedColumnsTotal =>
-        No + Ticket + Date + Vehicle + PurchaseOrder + Direction + Type + FirstWeight + SecondWeight +
+        No + Ticket + Date + Vehicle + Snapshot + PurchaseOrder + Direction + Type + FirstWeight + SecondWeight +
         Bags + BagUnit + BagDeduction + ScaleNet + QualityDeduction + FinalNet + Status;
 
     /// <summary>

@@ -52,7 +52,8 @@ public sealed class AnprConfigurationService
                 settings.HasPassword,
                 settings.AuthenticationMode,
                 loaded.Problem,
-                settings.StalePlateProtectionSeconds));
+                settings.StalePlateProtectionSeconds,
+                settings.SnapshotUrl));
         }
         catch (OperationCanceledException)
         {
@@ -282,7 +283,8 @@ public sealed class AnprConfigurationService
             request.Username,
             password,
             request.AuthenticationMode,
-            request.StalePlateProtectionSeconds);
+            request.StalePlateProtectionSeconds,
+            request.SnapshotUrl);
 
         return (settings, problem);
     }

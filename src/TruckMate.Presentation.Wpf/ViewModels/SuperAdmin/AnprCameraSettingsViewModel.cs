@@ -23,6 +23,7 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
 
     private bool _isEnabled;
     private string _cameraApiUrl = string.Empty;
+    private string _snapshotUrl = string.Empty;
     private string _username = string.Empty;
     private AnprAuthenticationMode _authenticationMode = AnprAuthenticationMode.Digest;
     private string _stalePlateProtectionSecondsText = AnprStalePlateProtection.DefaultSeconds.ToString(CultureInfo.InvariantCulture);
@@ -75,6 +76,12 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
     {
         get => _cameraApiUrl;
         set => SetProperty(ref _cameraApiUrl, value ?? string.Empty);
+    }
+
+    public string SnapshotUrl
+    {
+        get => _snapshotUrl;
+        set => SetProperty(ref _snapshotUrl, value ?? string.Empty);
     }
 
     public string Username
@@ -194,6 +201,7 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
             var config = result.Value;
             IsEnabled = config.IsEnabled;
             CameraApiUrl = config.CameraApiUrl;
+            SnapshotUrl = config.SnapshotUrl;
             Username = config.Username;
             AuthenticationMode = config.AuthenticationMode;
             StalePlateProtectionSecondsText = config.StalePlateProtectionSeconds.ToString(CultureInfo.InvariantCulture);
@@ -218,6 +226,7 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
     {
         IsEnabled = IsEnabled,
         CameraApiUrl = CameraApiUrl,
+        SnapshotUrl = SnapshotUrl,
         Username = Username,
         NewPassword = _newPassword,
         AuthenticationMode = AuthenticationMode,

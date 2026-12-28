@@ -32,9 +32,14 @@ public sealed class AnprStreamConnection : IDisposable
     public string? ContentType { get; }
     public string? Boundary { get; }
 
-    public IAnprStreamFramer CreateFramer(AnprServiceOptions options) =>
+    public IAnprStreamFramer CreateFramer(AnprServiceOptions options, bool captureImages = false) =>
         Boundary is not null
-            ? new MultipartAnprFramer(Stream, Boundary, options.MaxEventBytes, options.MaxPartBytes)
+            ? new MultipartAnprFramer(
+                Stream,
+                Boundary,
+                options.MaxEventBytes,
+                options.MaxPartBytes,
+                captureImages ? options.MaxSnapshotBytes : 0)
             : new PlainAnprFramer(Stream, ContentType, options.MaxEventBytes);
 
     public void Dispose()
@@ -174,6 +179,108 @@ public static class AnprHttpStreamOpener
                 AnprFailureKind.UnexpectedResponse,
                 $"The camera at {target} answered with an unexpected status (HTTP {status}).")
         };
+    }
+
+    /// <summary>
+    /// Resolves the HTTP snapshot endpoint: uses <see cref="AnprCameraSettings.SnapshotUrl"/> when configured, or falls
+    /// back to the standard Hikvision ISAPI picture URL on the camera's host.
+    /// </summary>
+    public static Uri? ResolveSnapshotUri(AnprCameraSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var explicitUri = AnprSettingsValidator.TryParseEndpoint(settings.SnapshotUrl);
+        if (explicitUri is not null)
+            return explicitUri;
+
+        var streamUri = AnprSettingsValidator.TryParseEndpoint(settings.CameraApiUrl);
+        if (streamUri is null)
+            return null;
+
+        var authority = new Uri(streamUri.GetLeftPart(UriPartial.Authority));
+        return new Uri(authority, "/ISAPI/Streaming/channels/101/picture");
+    }
+
+    /// <summary>
+    /// Performs a single bounded HTTP GET to fetch a camera snapshot JPEG/PNG. Returns null on any HTTP, network, or
+    /// size failure so weighing save is never interrupted.
+    /// </summary>
+    public static async Task<byte[]?> TryFetchSnapshotAsync(
+        AnprCameraSettings settings,
+        Uri snapshotUri,
+        int maxSnapshotBytes,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(snapshotUri);
+
+        if (maxSnapshotBytes <= 0)
+            return null;
+
+        using var handler = new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseProxy = false,
+            UseCookies = false,
+            AutomaticDecompression = DecompressionMethods.None,
+            PreAuthenticate = false,
+            ConnectTimeout = timeout,
+            Credentials = BuildCredentials(settings, snapshotUri)
+        };
+
+        using var client = new HttpClient(handler, disposeHandler: true)
+        {
+            Timeout = timeout
+        };
+
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, snapshotUri)
+            {
+                Version = HttpVersion.Version11,
+                VersionPolicy = HttpVersionPolicy.RequestVersionOrLower
+            };
+            request.Headers.Accept.ParseAdd("image/jpeg, image/png, image/*");
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(timeout);
+
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token)
+                .ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var mediaType = response.Content.Headers.ContentType?.MediaType;
+            if (!string.IsNullOrWhiteSpace(mediaType) && !MultipartAnprFramer.IsImage(mediaType))
+                return null;
+
+            if (response.Content.Headers.ContentLength is { } contentLength && contentLength > maxSnapshotBytes)
+                return null;
+
+            await using var stream = await response.Content.ReadAsStreamAsync(timeoutCts.Token).ConfigureAwait(false);
+            using var memory = new MemoryStream();
+            var buffer = new byte[16 * 1024];
+            int read;
+            while ((read = await stream.ReadAsync(buffer, timeoutCts.Token).ConfigureAwait(false)) > 0)
+            {
+                if (memory.Length + read > maxSnapshotBytes)
+                    return null;
+
+                memory.Write(buffer, 0, read);
+            }
+
+            return memory.Length > 0 ? memory.ToArray() : null;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static string? GetRawContentType(HttpResponseMessage response)

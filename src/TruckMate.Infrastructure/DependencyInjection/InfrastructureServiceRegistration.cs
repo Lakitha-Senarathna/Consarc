@@ -220,6 +220,13 @@ public static class InfrastructureServiceRegistration
             sp.GetRequiredService<AnprSettingsFileOptions>()));
         services.AddSingleton<AnprCameraService>();
         services.AddSingleton<IAnprCameraService>(sp => sp.GetRequiredService<AnprCameraService>());
+        services.AddSingleton<IAnprSnapshotProvider>(sp => sp.GetRequiredService<AnprCameraService>());
+        services.AddSingleton<IAnprImageResizer, SystemDrawingAnprImageResizer>();
+        services.AddSingleton<IAnprTransactionSnapshotService>(sp => new AnprTransactionSnapshotService(
+            sp.GetRequiredService<IAnprSnapshotProvider>(),
+            sp.GetRequiredService<IAnprImageResizer>(),
+            TruckMateRuntimePaths.SnapshotsDirectory,
+            sp.GetService<Microsoft.Extensions.Logging.ILogger<AnprTransactionSnapshotService>>()));
         services.AddHostedService<AnprHostedService>();
 
         return services;

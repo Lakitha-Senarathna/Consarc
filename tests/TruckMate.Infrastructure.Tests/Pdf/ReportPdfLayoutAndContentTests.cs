@@ -76,6 +76,68 @@ public sealed class ReportPdfLayoutAndContentTests
     }
 
     [Fact]
+    public async Task ReportPdf_WithTransactionSnapshotThumbnail_IsGenerated()
+    {
+        // Minimal valid 1x1 PNG so QuestPDF decodes and embeds it in the Snap column.
+        var tinyPng = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+        var tempPath = Path.Combine(Path.GetTempPath(), $"tm-snap-{Guid.NewGuid():N}.png");
+        await File.WriteAllBytesAsync(tempPath, tinyPng);
+
+        try
+        {
+            var tx = Large("26-00004", 15000m, 0m, 14000m, 0m, 14000m);
+            var withSnap = new WeighTransactionDto
+            {
+                TransactionNumber = tx.TransactionNumber,
+                VehicleNumber = tx.VehicleNumber,
+                DirectionType = tx.DirectionType,
+                Status = tx.Status,
+                SupplierName = tx.SupplierName,
+                MaterialName = tx.MaterialName,
+                FirstWeight = tx.FirstWeight,
+                SecondWeight = tx.SecondWeight,
+                FirstWeightDateTimeUtc = tx.FirstWeightDateTimeUtc,
+                NetWeight = tx.NetWeight,
+                ScaleNetWeightKg = tx.ScaleNetWeightKg,
+                BagDeductionKg = tx.BagDeductionKg,
+                NetAfterBagDeductionKg = tx.NetAfterBagDeductionKg,
+                QualityDeductionKg = tx.QualityDeductionKg,
+                FinalNetWeightKg = tx.FinalNetWeightKg,
+                Snapshots = new[]
+                {
+                    new WeightSnapshotDto
+                    {
+                        Id = 1,
+                        WeighStage = WeighStage.FirstWeight,
+                        Cam1ImagePath = tempPath
+                    }
+                }
+            };
+
+            var bytes = await new QuestPdfGenerator().GenerateTransactionReportPdfAsync(new TransactionReportPdfModel
+            {
+                DocumentTitle = "Transaction Report",
+                DocumentNumber = "R-2",
+                CompanyName = "TruckMate QA Company",
+                GeneratedOnLocal = new DateTime(2026, 12, 28, 8, 15, 0),
+                TotalRecords = 1,
+                CompletedCount = 1,
+                TotalScaleNetWeight = withSnap.ScaleNetWeightKg ?? 0m,
+                TotalFinalNetWeight = withSnap.FinalNetWeightKg ?? 0m,
+                Items = new[] { withSnap }
+            });
+
+            bytes.Take(4).Should().Equal("%PDF"u8.ToArray());
+        }
+        finally
+        {
+            if (File.Exists(tempPath))
+                File.Delete(tempPath);
+        }
+    }
+
+    [Fact]
     public async Task FinalPdf_ForMultiBagTransactionWithQuality_IsGenerated()
     {
         var transaction = new WeighTransactionDto

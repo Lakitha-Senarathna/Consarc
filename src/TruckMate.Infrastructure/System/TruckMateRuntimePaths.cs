@@ -55,6 +55,8 @@ public static class TruckMateRuntimePaths
 
     public static string PdfDirectory => Path.Combine(RootDirectory, "PDF");
 
+    public static string SnapshotsDirectory => Path.Combine(RootDirectory, "Snapshots");
+
     public static string BackupDirectory => Path.Combine(RootDirectory, "Backups");
 
     public static string DatabaseBackupDirectory => Path.Combine(BackupDirectory, "Database");
@@ -66,6 +68,7 @@ public static class TruckMateRuntimePaths
         Directory.CreateDirectory(ExportDirectory);
         Directory.CreateDirectory(LogDirectory);
         Directory.CreateDirectory(PdfDirectory);
+        Directory.CreateDirectory(SnapshotsDirectory);
         Directory.CreateDirectory(BackupDirectory);
         Directory.CreateDirectory(DatabaseBackupDirectory);
     }

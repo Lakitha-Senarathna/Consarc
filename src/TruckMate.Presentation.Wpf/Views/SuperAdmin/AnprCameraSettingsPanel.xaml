@@ -99,6 +99,17 @@
                            FontSize="12"
                            Margin="0,0,0,12"/>
 
+                <TextBlock Text="Snapshot URL (Optional Fallback)" Style="{StaticResource OperatorLabelStyle}"/>
+                <TextBox Text="{Binding SnapshotUrl, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource OperatorTextBoxStyle}"
+                         Height="40"
+                         Margin="0,6,0,4"/>
+                <TextBlock Text="Used if the event stream does not send a truck photo. Leave blank to auto-try /ISAPI/Streaming/channels/101/picture."
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextMutedBrush}"
+                           FontSize="12"
+                           Margin="0,0,0,12"/>
+
                 <TextBlock Text="Username" Style="{StaticResource OperatorLabelStyle}"/>
                 <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource OperatorTextBoxStyle}"

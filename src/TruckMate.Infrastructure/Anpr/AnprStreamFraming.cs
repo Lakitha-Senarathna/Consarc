@@ -14,13 +14,14 @@ public sealed class AnprStreamFramingException : IOException
 public sealed class AnprStreamPart
 {
     public string? ContentType { get; init; }
+    public string? ContentDisposition { get; init; }
     public long? ContentLength { get; init; }
     public bool IsText { get; init; }
-    /// <summary>XML/JSON payload; null for skipped binary parts and for text parts that exceeded the limit.</summary>
+    /// <summary>XML/JSON payload or captured image bytes when image buffering is enabled; null for skipped binary parts and oversized payloads.</summary>
     public byte[]? Body { get; init; }
-    /// <summary>A text part was larger than the configured limit and was discarded without being buffered.</summary>
+    /// <summary>A part was larger than the configured limit and was discarded without being buffered.</summary>
     public bool Oversized { get; init; }
-    public bool IsBinarySkipped => !IsText;
+    public bool IsBinarySkipped => !IsText && Body is null;
 }
 
 /// <summary>Splits the (never ending) camera response body into parts. Reads are async and fragment tolerant.</summary>
@@ -308,8 +309,9 @@ public sealed class MultipartAnprFramer : IAnprStreamFramer
     private readonly byte[] _delimiter;
     private readonly int _maxEventBytes;
     private readonly long _maxPartBytes;
+    private readonly int _maxBinaryBytes;
 
-    public MultipartAnprFramer(Stream stream, string boundary, int maxEventBytes, long maxPartBytes)
+    public MultipartAnprFramer(Stream stream, string boundary, int maxEventBytes, long maxPartBytes, int maxBinaryBytes = 0)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
@@ -321,6 +323,7 @@ public sealed class MultipartAnprFramer : IAnprStreamFramer
         _delimiter = Encoding.ASCII.GetBytes("\n--" + boundary);
         _maxEventBytes = maxEventBytes;
         _maxPartBytes = maxPartBytes;
+        _maxBinaryBytes = Math.Max(0, maxBinaryBytes);
         _reader = new AnprBufferedReader(stream, bufferSize: 16 * 1024);
     }
 
@@ -330,6 +333,7 @@ public sealed class MultipartAnprFramer : IAnprStreamFramer
             return null;
 
         string? contentType = null;
+        string? contentDisposition = null;
         long? contentLength = null;
         var headerCount = 0;
 
@@ -354,6 +358,8 @@ public sealed class MultipartAnprFramer : IAnprStreamFramer
 
             if (name.Equals("Content-Type", StringComparison.OrdinalIgnoreCase))
                 contentType = value;
+            else if (name.Equals("Content-Disposition", StringComparison.OrdinalIgnoreCase))
+                contentDisposition = value;
             else if (name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase)
                      && long.TryParse(value, out var length) && length >= 0)
                 contentLength = length;
@@ -362,9 +368,9 @@ public sealed class MultipartAnprFramer : IAnprStreamFramer
         var isText = IsTextual(contentType);
 
         if (contentLength.HasValue)
-            return await ReadSizedBodyAsync(contentType, contentLength.Value, isText, cancellationToken).ConfigureAwait(false);
+            return await ReadSizedBodyAsync(contentType, contentDisposition, contentLength.Value, isText, cancellationToken).ConfigureAwait(false);
 
-        return await ReadDelimitedBodyAsync(contentType, isText, cancellationToken).ConfigureAwait(false);
+        return await ReadDelimitedBodyAsync(contentType, contentDisposition, isText, cancellationToken).ConfigureAwait(false);
     }
 
     private async ValueTask<bool> SeekBoundaryAsync(CancellationToken cancellationToken)
@@ -394,6 +400,7 @@ public sealed class MultipartAnprFramer : IAnprStreamFramer
 
     private async ValueTask<AnprStreamPart?> ReadSizedBodyAsync(
         string? contentType,
+        string? contentDisposition,
         long length,
         bool isText,
         CancellationToken cancellationToken)
@@ -401,8 +408,10 @@ public sealed class MultipartAnprFramer : IAnprStreamFramer
         if (length > _maxPartBytes)
             throw new AnprStreamFramingException("Part length exceeds the allowed maximum.");
 
-        var store = isText && length <= _maxEventBytes;
-        var sink = store ? new AnprBoundedSink(_maxEventBytes) : null;
+        var captureImage = !isText && _maxBinaryBytes > 0 && IsImage(contentType);
+        var limit = isText ? _maxEventBytes : _maxBinaryBytes;
+        var store = (isText || captureImage) && length <= limit;
+        var sink = store ? new AnprBoundedSink(limit) : null;
 
         if (!await _reader.CopyExactAsync(length, sink, cancellationToken).ConfigureAwait(false))
             return null;
@@ -410,19 +419,23 @@ public sealed class MultipartAnprFramer : IAnprStreamFramer
         return new AnprStreamPart
         {
             ContentType = contentType,
+            ContentDisposition = contentDisposition,
             ContentLength = length,
             IsText = isText,
             Body = sink?.ToArray(),
-            Oversized = isText && !store
+            Oversized = (isText || captureImage) && !store
         };
     }
 
     private async ValueTask<AnprStreamPart?> ReadDelimitedBodyAsync(
         string? contentType,
+        string? contentDisposition,
         bool isText,
         CancellationToken cancellationToken)
     {
-        var sink = isText ? new AnprBoundedSink(_maxEventBytes) : null;
+        var captureImage = !isText && _maxBinaryBytes > 0 && IsImage(contentType);
+        var limit = isText ? _maxEventBytes : _maxBinaryBytes;
+        var sink = (isText || captureImage) ? new AnprBoundedSink(limit) : null;
 
         if (!await _reader.CopyUntilDelimiterAsync(_delimiter, sink, cancellationToken).ConfigureAwait(false))
             return null;
@@ -430,11 +443,16 @@ public sealed class MultipartAnprFramer : IAnprStreamFramer
         return new AnprStreamPart
         {
             ContentType = contentType,
+            ContentDisposition = contentDisposition,
             IsText = isText,
             Body = sink?.ToArray(),
             Oversized = sink?.Overflowed ?? false
         };
     }
+
+    internal static bool IsImage(string? contentType) =>
+        !string.IsNullOrWhiteSpace(contentType)
+        && contentType.TrimStart().StartsWith("image/", StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsTextual(string? contentType)
     {

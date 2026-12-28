@@ -31,6 +31,13 @@ public sealed record AnprPlateDetection(
     int? Confidence,
     DateTime DetectedAtUtc);
 
+/// <summary>Target dimensions for saved ANPR truck snapshots embedded into PDF reports.</summary>
+public static class AnprSnapshotDimensions
+{
+    public const int TargetWidth = 224;
+    public const int TargetHeight = 224;
+}
+
 /// <summary>Limits of the "Stale Plate Protection Duration" setting.</summary>
 public static class AnprStalePlateProtection
 {
@@ -75,7 +82,8 @@ public sealed class AnprCameraSettings
         string username,
         string? password,
         AnprAuthenticationMode authenticationMode,
-        int stalePlateProtectionSeconds = AnprStalePlateProtection.DefaultSeconds)
+        int stalePlateProtectionSeconds = AnprStalePlateProtection.DefaultSeconds,
+        string? snapshotUrl = null)
     {
         IsEnabled = isEnabled;
         CameraApiUrl = (cameraApiUrl ?? string.Empty).Trim();
@@ -83,6 +91,7 @@ public sealed class AnprCameraSettings
         Password = password;
         AuthenticationMode = authenticationMode;
         StalePlateProtectionSeconds = stalePlateProtectionSeconds;
+        SnapshotUrl = (snapshotUrl ?? string.Empty).Trim();
     }
 
     public bool IsEnabled { get; }
@@ -94,22 +103,26 @@ public sealed class AnprCameraSettings
     /// <summary>How long the plate of a just-weighed vehicle is ignored (15 to 600 seconds, default 120).</summary>
     public int StalePlateProtectionSeconds { get; }
 
+    /// <summary>Optional HTTP snapshot URL used as fallback if the event stream carries no picture.</summary>
+    public string SnapshotUrl { get; }
+
     public bool HasPassword => !string.IsNullOrEmpty(Password);
 
     public AnprCameraSettings WithPassword(string? password) =>
-        new(IsEnabled, CameraApiUrl, Username, password, AuthenticationMode, StalePlateProtectionSeconds);
+        new(IsEnabled, CameraApiUrl, Username, password, AuthenticationMode, StalePlateProtectionSeconds, SnapshotUrl);
 
     public AnprCameraSettings WithEnabled(bool isEnabled) =>
-        new(isEnabled, CameraApiUrl, Username, Password, AuthenticationMode, StalePlateProtectionSeconds);
+        new(isEnabled, CameraApiUrl, Username, Password, AuthenticationMode, StalePlateProtectionSeconds, SnapshotUrl);
 
     public AnprCameraSettings WithStalePlateProtectionSeconds(int seconds) =>
-        new(IsEnabled, CameraApiUrl, Username, Password, AuthenticationMode, seconds);
+        new(IsEnabled, CameraApiUrl, Username, Password, AuthenticationMode, seconds, SnapshotUrl);
 
     /// <summary>True when both settings open the same camera connection (a change of only the stale-plate duration needs no reconnect).</summary>
     public bool SameConnectionAs(AnprCameraSettings other) =>
         IsEnabled == other.IsEnabled
         && AuthenticationMode == other.AuthenticationMode
         && string.Equals(CameraApiUrl, other.CameraApiUrl, StringComparison.Ordinal)
+        && string.Equals(SnapshotUrl, other.SnapshotUrl, StringComparison.Ordinal)
         && string.Equals(Username, other.Username, StringComparison.Ordinal)
         && string.Equals(Password ?? string.Empty, other.Password ?? string.Empty, StringComparison.Ordinal);
 
@@ -143,13 +156,15 @@ public sealed record AnprConfigurationDto(
     bool HasStoredPassword,
     AnprAuthenticationMode AuthenticationMode,
     string? Problem,
-    int StalePlateProtectionSeconds = AnprStalePlateProtection.DefaultSeconds);
+    int StalePlateProtectionSeconds = AnprStalePlateProtection.DefaultSeconds,
+    string SnapshotUrl = "");
 
 /// <summary>Settings screen input. A null or empty <see cref="NewPassword"/> keeps the stored password.</summary>
 public sealed class AnprConfigurationRequest
 {
     public bool IsEnabled { get; init; }
     public string CameraApiUrl { get; init; } = string.Empty;
+    public string SnapshotUrl { get; init; } = string.Empty;
     public string Username { get; init; } = string.Empty;
     public string? NewPassword { get; init; }
     public AnprAuthenticationMode AuthenticationMode { get; init; }

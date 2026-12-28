@@ -35,6 +35,7 @@ public static class AnprSettingsValidator
         var warnings = new List<string>();
 
         ValidateUrl(settings, requireComplete, errors, warnings);
+        ValidateSnapshotUrl(settings, errors);
         ValidateCredentials(settings, requireComplete, errors);
         ValidateStalePlateProtection(settings.StalePlateProtectionSeconds, errors);
 
@@ -109,6 +110,30 @@ public static class AnprSettingsValidator
 
         if (settings.AuthenticationMode == AnprAuthenticationMode.Basic && uri.Scheme == Uri.UriSchemeHttp)
             warnings.Add("Basic authentication over http:// sends the password unencrypted on the network. Prefer Digest or https://.");
+    }
+
+    private static void ValidateSnapshotUrl(AnprCameraSettings settings, List<string> errors)
+    {
+        var url = settings.SnapshotUrl;
+        if (string.IsNullOrWhiteSpace(url))
+            return;
+
+        if (url.Length > MaxUrlLength)
+        {
+            errors.Add($"Snapshot URL is too long (maximum {MaxUrlLength} characters).");
+            return;
+        }
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            || string.IsNullOrWhiteSpace(uri.Host))
+        {
+            errors.Add("Snapshot URL is not a valid http:// or https:// address.");
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(uri.UserInfo))
+            errors.Add("Do not put a user name or password inside the Snapshot URL. Use the Username and Password fields.");
     }
 
     private static void ValidateCredentials(AnprCameraSettings settings, bool requireComplete, List<string> errors)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using QuestPDF.Fluent;
@@ -702,6 +702,7 @@ public sealed class QuestPdfGenerator : IPdfGenerator
                 columns.ConstantColumn(ReportPdfLayout.Ticket);
                 columns.ConstantColumn(ReportPdfLayout.Date);
                 columns.ConstantColumn(ReportPdfLayout.Vehicle);
+                columns.ConstantColumn(ReportPdfLayout.Snapshot);
                 columns.ConstantColumn(ReportPdfLayout.PurchaseOrder);
                 columns.ConstantColumn(ReportPdfLayout.Direction);
                 columns.ConstantColumn(ReportPdfLayout.Type);
@@ -724,6 +725,7 @@ public sealed class QuestPdfGenerator : IPdfGenerator
                 HeaderCell(header.Cell(), "Ticket");
                 HeaderCell(header.Cell(), "Date");
                 HeaderCell(header.Cell(), "Vehicle");
+                HeaderCell(header.Cell(), "Snap");
                 HeaderCell(header.Cell(), "PO");
                 HeaderCell(header.Cell(), "Dir");
                 HeaderCell(header.Cell(), "Type");
@@ -752,6 +754,7 @@ public sealed class QuestPdfGenerator : IPdfGenerator
                 BodyCell(table, item.TransactionNumber, background);
                 BodyCell(table, FormatDate(GetDateTime(item, "FirstWeightDateTimeUtc", "FirstWeightAt", "CreatedAt")), background);
                 BodyCell(table, item.VehicleNumber, background);
+                SnapshotCell(table, GetReportSnapshotPath(item), background);
                 BodyCell(table, item.PurchaseOrderNumber, background);
                 BodyCell(table, FormatDirection(item.DirectionType.ToString()), background);
                 BodyCell(table, GetText(item, "DirectionOptionName", "DirectionOption", "TypeName", "TransactionType"), background);
@@ -807,6 +810,47 @@ public sealed class QuestPdfGenerator : IPdfGenerator
         cell.Text(string.IsNullOrWhiteSpace(text) ? "-" : text)
             .FontSize(ReportPdfLayout.FontSize)
             .FontColor(Colors.Grey.Darken4);
+    }
+
+    private static void SnapshotCell(TableDescriptor table, string? snapshotPath, string background)
+    {
+        var cell = table.Cell()
+            .BorderBottom(0.5f)
+            .BorderColor(Colors.Grey.Lighten2)
+            .Background(background)
+            .PaddingVertical(2)
+            .PaddingHorizontal(3)
+            .AlignCenter()
+            .AlignMiddle();
+
+        if (!string.IsNullOrWhiteSpace(snapshotPath) && File.Exists(snapshotPath))
+        {
+            cell.Element(box => box
+                .Width(26)
+                .Height(26)
+                .Border(0.5f)
+                .BorderColor(Colors.Grey.Lighten1)
+                .Image(snapshotPath)
+                .FitArea());
+        }
+        else
+        {
+            cell.Text("-")
+                .FontSize(ReportPdfLayout.FontSize)
+                .FontColor(Colors.Grey.Darken4);
+        }
+    }
+
+    private static string? GetReportSnapshotPath(TruckMate.Application.DTOs.Transactions.WeighTransactionDto item)
+    {
+        if (item.Snapshots is null || item.Snapshots.Count == 0)
+            return null;
+
+        return item.Snapshots
+            .OrderBy(s => s.WeighStage)
+            .ThenBy(s => s.Id)
+            .SelectMany(s => new[] { s.Cam1ImagePath, s.Cam2ImagePath, s.Cam3ImagePath, s.Cam4ImagePath })
+            .FirstOrDefault(path => !string.IsNullOrWhiteSpace(path) && File.Exists(path));
     }
 
     private void ComposeReportFooter(IContainer container)

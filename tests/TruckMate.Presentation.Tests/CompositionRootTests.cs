@@ -57,6 +57,8 @@ public sealed class CompositionRootTests
         viewModel.IsAnprEnabled.Should().BeFalse("ANPR is disabled until configured");
         viewModel.HasAnprSuggestion.Should().BeFalse();
         provider.GetRequiredService<IAnprCameraService>().Should().BeSameAs(provider.GetRequiredService<AnprCameraService>());
+        provider.GetRequiredService<IAnprSnapshotProvider>().Should().BeSameAs(provider.GetRequiredService<AnprCameraService>());
+        provider.GetRequiredService<IAnprTransactionSnapshotService>().Should().NotBeNull();
     });
 
     [Fact]

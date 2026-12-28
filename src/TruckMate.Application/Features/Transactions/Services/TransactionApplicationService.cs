@@ -1,4 +1,5 @@
-﻿using TruckMate.Application.Abstractions.Files;
+using TruckMate.Application.Abstractions.Anpr;
+using TruckMate.Application.Abstractions.Files;
 using TruckMate.Application.Abstractions.Hardware;
 using TruckMate.Application.Abstractions.Mobile;
 using TruckMate.Application.Abstractions.MasterData;
@@ -61,6 +62,7 @@ public sealed class TransactionApplicationService
     private readonly IErpOutboxService? _erpOutboxService;
     private readonly IMasterDataLookupCache? _masterDataCache;
     private readonly IGatePassSyncService? _gatePassSyncService;
+    private readonly IAnprTransactionSnapshotService? _anprSnapshotService;
 
     public TransactionApplicationService(
         IWeighTransactionRepository transactionRepository,
@@ -98,9 +100,11 @@ public sealed class TransactionApplicationService
         IDateTimeProvider? dateTimeProvider = null,
         IErpOutboxService? erpOutboxService = null,
         IMasterDataLookupCache? masterDataCache = null,
-        IGatePassSyncService? gatePassSyncService = null)
+        IGatePassSyncService? gatePassSyncService = null,
+        IAnprTransactionSnapshotService? anprSnapshotService = null)
     {
         _gatePassSyncService = gatePassSyncService;
+        _anprSnapshotService = anprSnapshotService;
         _transactionRepository = transactionRepository;
         _bagDetailRepository = bagDetailRepository;
         _supplierRepository = supplierRepository;
@@ -461,6 +465,8 @@ public sealed class TransactionApplicationService
                 .ToArray();
         }
 
+        await TryCaptureAndSaveAnprSnapshotAsync(entity, WeighStage.FirstWeight, 1, cancellationToken);
+
         var companyProfile = await _companyProfileRepository.GetAsync(cancellationToken);
         if (companyProfile is not null)
         {
@@ -609,6 +615,8 @@ public sealed class TransactionApplicationService
                 entity = await _transactionRepository.GetByTransactionNumberAsync(entity.TransactionNumber, cancellationToken) ?? entity;
             }
         }
+
+        await TryCaptureAndSaveAnprSnapshotAsync(entity, WeighStage.SecondWeight, 2, cancellationToken);
 
         var companyProfile = await _companyProfileRepository.GetAsync(cancellationToken);
         if (companyProfile is not null)
@@ -2070,6 +2078,51 @@ public sealed class TransactionApplicationService
             return weighStage == WeighStage.FirstWeight
                 ? "First weight was saved, but camera capture failed."
                 : "Transaction was saved, but camera capture failed.";
+        }
+    }
+
+    private async Task TryCaptureAndSaveAnprSnapshotAsync(
+        WeighTransaction entity,
+        WeighStage weighStage,
+        int weighStageNumber,
+        CancellationToken cancellationToken)
+    {
+        if (_anprSnapshotService is null)
+            return;
+
+        try
+        {
+            var savedPath = await _anprSnapshotService.CaptureAndSaveAsync(
+                entity.TransactionNumber,
+                entity.VehicleNumber,
+                weighStageNumber,
+                _dateTimeProvider.Now,
+                cancellationToken);
+
+            if (string.IsNullOrWhiteSpace(savedPath))
+                return;
+
+            entity.AddSnapshot(new WeightSnapshot(weighStage, savedPath, null, null, null));
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _unitOfWork.ClearChanges();
+            await LogExceptionAsync(
+                ex,
+                "Hardware.AnprSnapshotFailed",
+                nameof(TryCaptureAndSaveAnprSnapshotAsync),
+                cancellationToken,
+                new ExceptionLogContext
+                {
+                    MethodName = nameof(TryCaptureAndSaveAnprSnapshotAsync),
+                    TransactionNumber = entity.TransactionNumber,
+                    VehicleNumber = entity.VehicleNumber
+                }.Add("WeighStage", weighStage));
         }
     }
 

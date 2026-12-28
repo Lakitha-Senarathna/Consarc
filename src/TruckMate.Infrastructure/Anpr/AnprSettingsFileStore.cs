@@ -142,7 +142,8 @@ public sealed class AnprSettingsFileStore : IAnprSettingsStore
                 username,
                 password,
                 mode,
-                stalePlateSeconds);
+                stalePlateSeconds,
+                stored.SnapshotUrl);
 
             // Existing settings keep working, but a broken access-group configuration is reported on every load.
             problem = Join(problem, GetAccessPolicyProblem());
@@ -176,6 +177,7 @@ public sealed class AnprSettingsFileStore : IAnprSettingsStore
             Version = CurrentVersion,
             Enabled = settings.IsEnabled,
             CameraApiUrl = settings.CameraApiUrl,
+            SnapshotUrl = string.IsNullOrWhiteSpace(settings.SnapshotUrl) ? null : settings.SnapshotUrl,
             AuthenticationMode = settings.AuthenticationMode.ToString(),
             StalePlateProtectionSeconds = settings.StalePlateProtectionSeconds,
             ProtectedCredentials = protectedCredentials
@@ -339,6 +341,7 @@ public sealed class AnprSettingsFileStore : IAnprSettingsStore
         public int Version { get; set; }
         public bool Enabled { get; set; }
         public string? CameraApiUrl { get; set; }
+        public string? SnapshotUrl { get; set; }
         public string? AuthenticationMode { get; set; }
         public int? StalePlateProtectionSeconds { get; set; }
         public string? ProtectedCredentials { get; set; }
