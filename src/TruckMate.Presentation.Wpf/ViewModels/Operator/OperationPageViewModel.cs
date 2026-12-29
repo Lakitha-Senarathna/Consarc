@@ -637,8 +637,6 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
     private bool _isTrafficLightAllRed = true;
     private bool _isTrafficLightBusy;
     private string _trafficLightSignalSummary = "Left: RED  |  Right: RED";
-    private string _trafficLightFeedbackMessage = string.Empty;
-    private string _trafficLightFeedbackKind = "Info";
 
     public AsyncRelayCommand SetTrafficLightLeftCommand { get; }
     public AsyncRelayCommand SetTrafficLightRightCommand { get; }
@@ -665,14 +663,9 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
         private set
         {
             if (SetProperty(ref _isTrafficLightEnabled, value))
-            {
-                OnPropertyChanged(nameof(IsTrafficLightDisabled));
                 RaiseTrafficLightCommandsCanExecute();
-            }
         }
     }
-
-    public bool IsTrafficLightDisabled => !IsTrafficLightEnabled;
 
     public bool IsTrafficLightLeftGreen
     {
@@ -708,24 +701,6 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _trafficLightSignalSummary, value);
     }
 
-    public string TrafficLightFeedbackMessage
-    {
-        get => _trafficLightFeedbackMessage;
-        private set
-        {
-            if (SetProperty(ref _trafficLightFeedbackMessage, value))
-                OnPropertyChanged(nameof(HasTrafficLightFeedback));
-        }
-    }
-
-    public bool HasTrafficLightFeedback => !string.IsNullOrWhiteSpace(TrafficLightFeedbackMessage);
-
-    public string TrafficLightFeedbackKind
-    {
-        get => _trafficLightFeedbackKind;
-        private set => SetProperty(ref _trafficLightFeedbackKind, value);
-    }
-
     public string CameraStatus => "Ready";
     public string IndicatorStatus => _indicatorStateStore.CurrentConnectionState.HealthStatus.ToString();
 
@@ -748,9 +723,6 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
             IsTrafficLightBusy = true;
             var result = await _trafficLightService.SendSignalAsync(state, cancellationToken);
             ApplyTrafficLightStatus(result.Status);
-
-            TrafficLightFeedbackKind = result.Success ? "Success" : "Error";
-            TrafficLightFeedbackMessage = result.Message;
         }
         catch (OperationCanceledException)
         {
@@ -764,9 +736,6 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
                 nameof(SendTrafficLightSignalAsync),
                 new ExceptionLogContext { MethodName = nameof(SendTrafficLightSignalAsync) }
                     .Add("SignalState", state.ToString()));
-
-            TrafficLightFeedbackKind = "Error";
-            TrafficLightFeedbackMessage = "Traffic light command failed. The error was logged.";
         }
         finally
         {
@@ -808,18 +777,6 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
             TrafficLightSignalState.RightGreen => "Left: RED  |  Right: GREEN",
             _ => "Left: RED  |  Right: RED"
         };
-
-        if (status.ConnectionState == TrafficLightConnectionState.ConnectionError &&
-            !string.IsNullOrWhiteSpace(status.LastError))
-        {
-            TrafficLightFeedbackKind = "Error";
-            TrafficLightFeedbackMessage = status.LastError!;
-        }
-        else if (status.ConnectionState == TrafficLightConnectionState.Disabled)
-        {
-            TrafficLightFeedbackKind = "Info";
-            TrafficLightFeedbackMessage = string.Empty;
-        }
     }
 
     private sealed class DisabledTrafficLightService : ITrafficLightService

@@ -21,8 +21,14 @@
             </Grid.ColumnDefinitions>
 
             <!-- LEFT: Hardware Status + Traffic Light Control -->
-            <StackPanel Grid.Column="0">
-                <Border Style="{StaticResource OperatorCardStyle}" Margin="8,8,8,4">
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource OperatorCardStyle}" Margin="8,8,8,0">
                     <StackPanel>
                         <TextBlock Text="Hardware Status"
                                    Style="{StaticResource OperatorValueStyle}"
@@ -140,14 +146,17 @@
                 </Border>
 
                 <!-- Manual Traffic Light Control (ESP32) -->
-                <Border Style="{StaticResource OperatorCardStyle}" Margin="8,4,8,8">
-                    <StackPanel>
+                <Border Grid.Row="2"
+                        Style="{StaticResource OperatorCardStyle}"
+                        Margin="8,0,8,8"
+                        Padding="16,14">
+                    <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Traffic Light Control"
                                    Style="{StaticResource OperatorValueStyle}"
                                    Margin="0,0,0,10"/>
 
                         <!-- Visual Left / Right lamps -->
-                        <Grid Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="10"/>
@@ -157,15 +166,15 @@
                             <Border Grid.Column="0"
                                     Background="{DynamicResource SurfaceAltBrush}"
                                     CornerRadius="10"
-                                    Padding="8">
+                                    Padding="8,7">
                                 <StackPanel HorizontalAlignment="Center">
                                     <TextBlock Text="LEFT"
                                                FontSize="11"
                                                FontWeight="Bold"
                                                HorizontalAlignment="Center"
                                                Foreground="{DynamicResource TextMutedBrush}"
-                                               Margin="0,0,0,6"/>
-                                    <Ellipse Width="26" Height="26" HorizontalAlignment="Center">
+                                               Margin="0,0,0,5"/>
+                                    <Ellipse Width="22" Height="22" HorizontalAlignment="Center">
                                         <Ellipse.Style>
                                             <Style TargetType="Ellipse">
                                                 <Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
@@ -183,15 +192,15 @@
                             <Border Grid.Column="2"
                                     Background="{DynamicResource SurfaceAltBrush}"
                                     CornerRadius="10"
-                                    Padding="8">
+                                    Padding="8,7">
                                 <StackPanel HorizontalAlignment="Center">
                                     <TextBlock Text="RIGHT"
                                                FontSize="11"
                                                FontWeight="Bold"
                                                HorizontalAlignment="Center"
                                                Foreground="{DynamicResource TextMutedBrush}"
-                                               Margin="0,0,0,6"/>
-                                    <Ellipse Width="26" Height="26" HorizontalAlignment="Center">
+                                               Margin="0,0,0,5"/>
+                                    <Ellipse Width="22" Height="22" HorizontalAlignment="Center">
                                         <Ellipse.Style>
                                             <Style TargetType="Ellipse">
                                                 <Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
@@ -223,7 +232,7 @@
 
                             <Button Grid.Column="0"
                                     Content="LEFT Green"
-                                    Height="36"
+                                    Height="34"
                                     Focusable="False"
                                     Command="{Binding SetTrafficLightLeftCommand}">
                                 <Button.Style>
@@ -241,7 +250,7 @@
 
                             <Button Grid.Column="2"
                                     Content="RIGHT Green"
-                                    Height="36"
+                                    Height="34"
                                     Focusable="False"
                                     Command="{Binding SetTrafficLightRightCommand}">
                                 <Button.Style>
@@ -259,7 +268,7 @@
                         </Grid>
 
                         <Button Content="No Vehicle (All Red)"
-                                Height="36"
+                                Height="34"
                                 Focusable="False"
                                 Command="{Binding SetTrafficLightAllRedCommand}">
                             <Button.Style>
@@ -274,36 +283,9 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-
-                        <TextBlock Text="Configure in SuperAdmin Settings → Traffic Light."
-                                   FontSize="11"
-                                   TextWrapping="Wrap"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   Margin="0,8,0,0"
-                                   Visibility="{Binding IsTrafficLightDisabled, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-
-                        <TextBlock Text="{Binding TrafficLightFeedbackMessage}"
-                                   FontSize="11"
-                                   TextWrapping="Wrap"
-                                   Margin="0,8,0,0"
-                                   Visibility="{Binding HasTrafficLightFeedback, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding TrafficLightFeedbackKind}" Value="Success">
-                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding TrafficLightFeedbackKind}" Value="Error">
-                                            <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
                     </StackPanel>
                 </Border>
-            </StackPanel>
+            </Grid>
 
             <!-- CENTER: Operation Flow -->
             <Border Grid.Column="1" Style="{StaticResource OperatorCardStyle}">
