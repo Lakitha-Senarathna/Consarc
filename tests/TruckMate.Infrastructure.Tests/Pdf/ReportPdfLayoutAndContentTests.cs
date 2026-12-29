@@ -76,9 +76,8 @@ public sealed class ReportPdfLayoutAndContentTests
     }
 
     [Fact]
-    public async Task ReportPdf_WithTransactionSnapshotThumbnail_IsGenerated()
+    public async Task FirstAndFinalWeightPdfs_WithSnapshotPaths_AreGenerated()
     {
-        // Minimal valid 1x1 PNG so QuestPDF decodes and embeds it in the Snap column.
         var tinyPng = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         var tempPath = Path.Combine(Path.GetTempPath(), $"tm-snap-{Guid.NewGuid():N}.png");
@@ -87,48 +86,25 @@ public sealed class ReportPdfLayoutAndContentTests
         try
         {
             var tx = Large("26-00004", 15000m, 0m, 14000m, 0m, 14000m);
-            var withSnap = new WeighTransactionDto
-            {
-                TransactionNumber = tx.TransactionNumber,
-                VehicleNumber = tx.VehicleNumber,
-                DirectionType = tx.DirectionType,
-                Status = tx.Status,
-                SupplierName = tx.SupplierName,
-                MaterialName = tx.MaterialName,
-                FirstWeight = tx.FirstWeight,
-                SecondWeight = tx.SecondWeight,
-                FirstWeightDateTimeUtc = tx.FirstWeightDateTimeUtc,
-                NetWeight = tx.NetWeight,
-                ScaleNetWeightKg = tx.ScaleNetWeightKg,
-                BagDeductionKg = tx.BagDeductionKg,
-                NetAfterBagDeductionKg = tx.NetAfterBagDeductionKg,
-                QualityDeductionKg = tx.QualityDeductionKg,
-                FinalNetWeightKg = tx.FinalNetWeightKg,
-                Snapshots = new[]
-                {
-                    new WeightSnapshotDto
-                    {
-                        Id = 1,
-                        WeighStage = WeighStage.FirstWeight,
-                        Cam1ImagePath = tempPath
-                    }
-                }
-            };
+            var company = new CompanyProfileDto { Name = "TruckMate QA Company", Address = "Colombo" };
+            var generator = new QuestPdfGenerator();
 
-            var bytes = await new QuestPdfGenerator().GenerateTransactionReportPdfAsync(new TransactionReportPdfModel
+            var firstPdf = await generator.GenerateFirstWeightPdfAsync(new FirstWeightPdfModel
             {
-                DocumentTitle = "Transaction Report",
-                DocumentNumber = "R-2",
-                CompanyName = "TruckMate QA Company",
-                GeneratedOnLocal = new DateTime(2026, 12, 28, 8, 15, 0),
-                TotalRecords = 1,
-                CompletedCount = 1,
-                TotalScaleNetWeight = withSnap.ScaleNetWeightKg ?? 0m,
-                TotalFinalNetWeight = withSnap.FinalNetWeightKg ?? 0m,
-                Items = new[] { withSnap }
+                CompanyProfile = company,
+                Transaction = tx,
+                SnapshotPaths = new[] { tempPath }
             });
 
-            bytes.Take(4).Should().Equal("%PDF"u8.ToArray());
+            var finalPdf = await generator.GenerateFinalWeightPdfAsync(new FinalWeightPdfModel
+            {
+                CompanyProfile = company,
+                Transaction = tx,
+                SnapshotPaths = new[] { tempPath }
+            });
+
+            firstPdf.Take(4).Should().Equal("%PDF"u8.ToArray());
+            finalPdf.Take(4).Should().Equal("%PDF"u8.ToArray());
         }
         finally
         {
