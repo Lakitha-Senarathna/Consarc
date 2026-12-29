@@ -15,11 +15,12 @@ public interface IAnprImageResizer
 }
 
 /// <summary>
-/// Resizes camera snapshots onto a compact 224x224 JPEG canvas on Windows using <see cref="System.Drawing"/>.
+/// Resizes camera snapshots to a compact JPEG (preserving the camera's aspect ratio up to the target max dimension
+/// with no letterbox padding) on Windows using <see cref="System.Drawing"/>.
 /// </summary>
 public sealed class SystemDrawingAnprImageResizer : IAnprImageResizer
 {
-    private const long JpegQuality = 80L;
+    private const long JpegQuality = 85L;
 
     public byte[] ResizeToSquareJpeg(byte[] imageBytes, int size = AnprSnapshotDimensions.TargetWidth)
     {
@@ -34,34 +35,32 @@ public sealed class SystemDrawingAnprImageResizer : IAnprImageResizer
     }
 
     [SupportedOSPlatform("windows")]
-    private static byte[] ResizeWindows(byte[] imageBytes, int size)
+    private static byte[] ResizeWindows(byte[] imageBytes, int maxDimension)
     {
         using var input = new MemoryStream(imageBytes, writable: false);
         using var source = Image.FromStream(input, useEmbeddedColorManagement: true, validateImageData: true);
-        using var target = new Bitmap(size, size, PixelFormat.Format24bppRgb);
+
+        var scale = Math.Min(1f, Math.Min((float)maxDimension / source.Width, (float)maxDimension / source.Height));
+        var drawWidth = Math.Max(1, (int)Math.Round(source.Width * scale));
+        var drawHeight = Math.Max(1, (int)Math.Round(source.Height * scale));
+
+        using var target = new Bitmap(drawWidth, drawHeight, PixelFormat.Format24bppRgb);
 
         target.SetResolution(96f, 96f);
 
         using (var graphics = Graphics.FromImage(target))
         {
-            graphics.Clear(Color.White);
             graphics.CompositingMode = CompositingMode.SourceCopy;
             graphics.CompositingQuality = CompositingQuality.HighQuality;
             graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
             graphics.SmoothingMode = SmoothingMode.HighQuality;
             graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-            var scale = Math.Min((float)size / source.Width, (float)size / source.Height);
-            var drawWidth = Math.Max(1, (int)Math.Round(source.Width * scale));
-            var drawHeight = Math.Max(1, (int)Math.Round(source.Height * scale));
-            var offsetX = (size - drawWidth) / 2;
-            var offsetY = (size - drawHeight) / 2;
-
             using var attributes = new ImageAttributes();
             attributes.SetWrapMode(WrapMode.TileFlipXY);
             graphics.DrawImage(
                 source,
-                new Rectangle(offsetX, offsetY, drawWidth, drawHeight),
+                new Rectangle(0, 0, drawWidth, drawHeight),
                 0,
                 0,
                 source.Width,
@@ -88,8 +87,8 @@ public sealed class SystemDrawingAnprImageResizer : IAnprImageResizer
 }
 
 /// <summary>
-/// Captures the latest ANPR truck photo (or fetches it from the camera snapshot URL), resizes it to 224x224 JPEG, and
-/// saves it atomically under <c>Snapshots/yyyy/MM/</c>. Never throws when ANPR is disabled or unreachable.
+/// Captures the latest ANPR truck photo (or fetches it from the camera snapshot URL), resizes it to a compact
+/// aspect-preserved JPEG, and saves it atomically under <c>Snapshots/yyyy/MM/</c>. Never throws when ANPR is disabled or unreachable.
 /// </summary>
 public sealed class AnprTransactionSnapshotService : IAnprTransactionSnapshotService
 {

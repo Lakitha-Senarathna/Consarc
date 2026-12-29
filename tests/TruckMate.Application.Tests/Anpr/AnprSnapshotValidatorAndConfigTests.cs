@@ -111,10 +111,10 @@ public sealed class AnprSnapshotValidatorAndConfigTests
     }
 
     [Fact]
-    public void TargetSnapshotDimensions_Are224By224()
+    public void TargetSnapshotDimensions_Are640By480()
     {
-        AnprSnapshotDimensions.TargetWidth.Should().Be(224);
-        AnprSnapshotDimensions.TargetHeight.Should().Be(224);
+        AnprSnapshotDimensions.TargetWidth.Should().Be(640);
+        AnprSnapshotDimensions.TargetHeight.Should().Be(480);
     }
 
     [Fact]

@@ -34,8 +34,8 @@ public sealed record AnprPlateDetection(
 /// <summary>Target dimensions for saved ANPR truck snapshots embedded into PDF reports.</summary>
 public static class AnprSnapshotDimensions
 {
-    public const int TargetWidth = 224;
-    public const int TargetHeight = 224;
+    public const int TargetWidth = 640;
+    public const int TargetHeight = 480;
 }
 
 /// <summary>Limits of the "Stale Plate Protection Duration" setting.</summary>

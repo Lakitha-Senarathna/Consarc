@@ -7,7 +7,7 @@ public sealed record AnprSavedSnapshots(string? FrontImagePath, string? BackImag
 
 /// <summary>
 /// Captures truck snapshots from the configured ANPR cameras (Front and Back), resizes each to a compact
-/// 224x224 JPEG thumbnail, and persists them to disk for inclusion in weighbridge PDFs.
+/// aspect-preserved JPEG, and persists them to disk for inclusion in weighbridge PDFs.
 /// </summary>
 public interface IAnprTransactionSnapshotService
 {

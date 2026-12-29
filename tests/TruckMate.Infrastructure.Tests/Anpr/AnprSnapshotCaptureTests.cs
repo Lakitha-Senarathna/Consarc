@@ -116,7 +116,7 @@ public sealed class AnprSnapshotCaptureTests
     }
 
     [Fact]
-    public async Task AnprTransactionSnapshotService_ResizesTo224AndSavesUnderSnapshotsDirectory()
+    public async Task AnprTransactionSnapshotService_ResizesToTargetDimensionAndSavesUnderSnapshotsDirectory()
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "TruckMateSnapTest_" + Guid.NewGuid().ToString("N"));
         try
@@ -130,7 +130,7 @@ public sealed class AnprSnapshotCaptureTests
             var path = await service.CaptureAndSaveAsync("26-00042", "WPCA1234", 1, new DateTime(2026, 12, 28, 8, 0, 0, DateTimeKind.Utc));
 
             path.Should().NotBeNull();
-            resizer.RequestedSize.Should().Be(224);
+            resizer.RequestedSize.Should().Be(AnprSnapshotDimensions.TargetWidth);
             File.Exists(path!).Should().BeTrue();
             path.Should().Contain(Path.Combine("2026", "12", "26-00042_s1_anpr.jpg"));
         }

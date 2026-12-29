@@ -32,7 +32,7 @@ public sealed class QuestPdfGenerator : IPdfGenerator
             {
                 container.Page(page =>
                 {
-                    page.Size(Cm(21.6f), hasImages ? Cm(17.5f) : Cm(14.0f));
+                    page.Size(PageSizes.A4);
                     page.MarginVertical(14);
                     page.MarginHorizontal(22);
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Arial"));
@@ -57,7 +57,7 @@ public sealed class QuestPdfGenerator : IPdfGenerator
             {
                 container.Page(page =>
                 {
-                    page.Size(Cm(21.6f), hasImages ? Cm(17.5f) : Cm(14.0f));
+                    page.Size(PageSizes.A4);
                     page.MarginVertical(14);
                     page.MarginHorizontal(22);
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Arial"));
@@ -133,7 +133,6 @@ public sealed class QuestPdfGenerator : IPdfGenerator
                 column.Item().PaddingTop(4).Element(c => ComposeCompactTicketImages(c, model.SnapshotPaths));
 
             column.Item().ExtendVertical();
-            column.Item().Element(c => ComposeTicketSignatures(c, tx.OperatorName));
             column.Item().PaddingTop(2).Element(ComposeTicketFooter);
         });
     }
@@ -180,7 +179,6 @@ public sealed class QuestPdfGenerator : IPdfGenerator
                 column.Item().PaddingTop(4).Element(c => ComposeCompactTicketImages(c, model.SnapshotPaths));
 
             column.Item().ExtendVertical();
-            column.Item().Element(c => ComposeTicketSignatures(c, tx.OperatorName));
             column.Item().PaddingTop(2).Element(ComposeTicketFooter);
         });
     }
@@ -375,57 +373,30 @@ public sealed class QuestPdfGenerator : IPdfGenerator
         if (validImages.Count == 0)
             return;
 
-        container.Border(0.75f).Padding(4).Column(column =>
+        container.Padding(4).Column(column =>
         {
             column.Item().Text("CAMERA IMAGES").SemiBold().FontSize(7.5f);
 
-            column.Item().PaddingTop(2).Table(table =>
+            var columnCount = validImages.Count == 1 ? 1 : 2;
+            var cellHeightCm = validImages.Count > 2 ? 4.5f : 5.5f;
+
+            column.Item().PaddingTop(4).Table(table =>
             {
                 table.ColumnsDefinition(columns =>
                 {
-                    columns.RelativeColumn();
-                    columns.RelativeColumn();
+                    for (var i = 0; i < columnCount; i++)
+                        columns.RelativeColumn();
                 });
 
                 foreach (var imagePath in validImages)
                 {
                     table.Cell()
-                        .Padding(2)
-                        .Height(Cm(2.5f))
-                        .Border(0.75f)
+                        .Padding(3)
+                        .Height(Cm(cellHeightCm))
+                        .AlignCenter()
+                        .AlignMiddle()
                         .Element(c => c.Image(imagePath).FitArea());
                 }
-            });
-        });
-    }
-
-    private static void ComposeTicketSignatures(IContainer container, string? operatorName)
-    {
-        var displayOperator = string.IsNullOrWhiteSpace(operatorName) ? " " : operatorName.Trim();
-
-        container.Row(row =>
-        {
-            row.RelativeItem().Column(col =>
-            {
-                col.Item().Text(displayOperator).SemiBold().FontSize(8.5f);
-                col.Item().PaddingTop(1).Text("---------------------------").FontSize(8.5f);
-                col.Item().Text("OPERATOR SIGNATURE").SemiBold().FontSize(8f);
-            });
-
-            row.ConstantItem(20);
-
-            row.RelativeItem().AlignBottom().Column(col =>
-            {
-                col.Item().AlignCenter().Text("---------------------------").FontSize(8.5f);
-                col.Item().AlignCenter().Text("DRIVER SIGNATURE").SemiBold().FontSize(8f);
-            });
-
-            row.ConstantItem(20);
-
-            row.RelativeItem().AlignBottom().Column(col =>
-            {
-                col.Item().AlignCenter().Text("---------------------------").FontSize(8.5f);
-                col.Item().AlignCenter().Text("CHECKED BY SUPERVISOR").SemiBold().FontSize(8f);
             });
         });
     }
