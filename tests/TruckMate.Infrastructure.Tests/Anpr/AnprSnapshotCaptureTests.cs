@@ -4,7 +4,10 @@ using System.Text;
 using FluentAssertions;
 using TruckMate.Application.Abstractions.Anpr;
 using TruckMate.Application.Anpr;
+using TruckMate.Domain.Entities;
+using TruckMate.Domain.Enums;
 using TruckMate.Infrastructure.Anpr;
+using TruckMate.Infrastructure.Jobs;
 
 namespace TruckMate.Infrastructure.Tests.Anpr;
 
@@ -27,21 +30,6 @@ public sealed class AnprSnapshotCaptureTests
             RequestedSize = size;
             return new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 };
         }
-    }
-
-    [Fact]
-    public void MultipartFramer_CapturesImagePart_WhenMaxBinaryBytesPositive()
-    {
-        var bytes = AnprTestData.AnprEventWithPicture("WPCA1234", 512);
-        var framer = new MultipartAnprFramer(new MemoryStream(bytes), AnprTestData.Boundary, 64 * 1024, 1024 * 1024, maxBinaryBytes: 1024 * 1024);
-
-        var xmlPart = framer.ReadNextAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
-        var imgPart = framer.ReadNextAsync(CancellationToken.None).AsTask().GetAwaiter().GetResult();
-
-        xmlPart!.IsText.Should().BeTrue();
-        imgPart!.IsText.Should().BeFalse();
-        imgPart.Body.Should().NotBeNull();
-        imgPart.Body!.Length.Should().Be(512);
     }
 
     [Fact]
@@ -70,39 +58,37 @@ public sealed class AnprSnapshotCaptureTests
     }
 
     [Fact]
-    public async Task AnprCameraService_CapturesStreamSnapshot_AndFallsBackToHttpEndpoint()
+    public async Task AnprCameraService_CapturesLiveHttpSnapshotOnly_AndDoesNotReuseAlertStreamPhotos()
     {
         await using var server = FakeCameraServer.Start();
         var options = AnprServiceHarness.FastOptions();
         var harness = new AnprServiceHarness(options);
 
+        // 1. Stream sends an ANPR detection + JPEG, which must NOT be cached/reused on save.
         await harness.Service.ApplyConfigurationAsync(AnprServiceHarness.Config(server));
         (await harness.WaitForStateAsync(AnprConnectionState.Connected)).Should().BeTrue();
 
-        var plateCrop = AnprTestData.Part(
-            "image/jpeg",
-            new byte[] { 0xFF, 0xD8, 1, 2 },
-            extraHeaders: "Content-Disposition: form-data; name=\"licensePlatePicture.jpg\"; filename=\"licensePlatePicture.jpg\"\r\n");
-        var truckPhoto = AnprTestData.Part(
+        var streamPhoto = AnprTestData.Part(
             "image/jpeg",
             new byte[] { 0xFF, 0xD8, 9, 8, 7, 6 },
             extraHeaders: "Content-Disposition: form-data; name=\"detectionPicture.jpg\"; filename=\"detectionPicture.jpg\"\r\n");
 
         await server.BroadcastAsync(AnprTestData.Concat(
             AnprTestData.XmlPart(AnprTestData.AnprXml("WP-CA-1234")),
-            plateCrop,
-            truckPhoto));
+            streamPhoto));
 
         (await harness.WaitForPlateCountAsync(1)).Should().BeTrue();
 
-        var captured = await harness.Service.TryGetOrCaptureSnapshotAsync("WPCA1234");
-        captured.Should().Equal(0xFF, 0xD8, 9, 8, 7, 6);
+        // FakeCameraServer has no /ISAPI/Streaming/channels/101/picture endpoint (returns 404/closed),
+        // so live capture must return null instead of falling back to the earlier stream photo.
+        var whenLiveFails = await harness.Service.TryGetOrCaptureSnapshotAsync("WPCA1234");
+        whenLiveFails.Should().BeNull();
 
-        // When requesting a vehicle without a matching stream photo, falls back to the explicit HTTP snapshot URL.
+        // 2. When a live HTTP snapshot endpoint responds, it captures that fresh photo on demand.
         using var snapListener = new TcpListener(IPAddress.Loopback, 0);
         snapListener.Start();
         var snapPort = ((IPEndPoint)snapListener.LocalEndpoint).Port;
-        var expectedFallback = new byte[] { 0xFF, 0xD8, 0xAA, 0xBB };
+        var expectedLive = new byte[] { 0xFF, 0xD8, 0xAA, 0xBB };
         var serverTask = Task.Run(async () =>
         {
             using var client = await snapListener.AcceptTcpClientAsync();
@@ -110,9 +96,9 @@ public sealed class AnprSnapshotCaptureTests
             var buf = new byte[1024];
             _ = await stream.ReadAsync(buf);
             var headers = Encoding.ASCII.GetBytes(
-                $"HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: {expectedFallback.Length}\r\nConnection: close\r\n\r\n");
+                $"HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: {expectedLive.Length}\r\nConnection: close\r\n\r\n");
             await stream.WriteAsync(headers);
-            await stream.WriteAsync(expectedFallback);
+            await stream.WriteAsync(expectedLive);
         });
 
         var withSnapUrl = new AnprCameraSettings(
@@ -124,9 +110,9 @@ public sealed class AnprSnapshotCaptureTests
             snapshotUrl: $"http://127.0.0.1:{snapPort}/snap.jpg");
 
         await harness.Service.ApplyConfigurationAsync(withSnapUrl);
-        var fallbackBytes = await harness.Service.TryGetOrCaptureSnapshotAsync("OTHER-99");
+        var liveBytes = await harness.Service.TryGetOrCaptureSnapshotAsync("WPCA1234");
         await serverTask;
-        fallbackBytes.Should().Equal(expectedFallback);
+        liveBytes.Should().Equal(expectedLive);
     }
 
     [Fact]
@@ -153,5 +139,34 @@ public sealed class AnprSnapshotCaptureTests
             if (Directory.Exists(tempRoot))
                 Directory.Delete(tempRoot, recursive: true);
         }
+    }
+
+    [Fact]
+    public void SelectSnapshotPaths_FiltersByWeighStageForFirstAndFinalPdfs()
+    {
+        var tx = WeighTransaction.CreateFirstWeight(
+            "26-00099",
+            "WPCA1234",
+            DirectionType.GR,
+            supplierId: 1,
+            materialId: 1,
+            transporterId: null,
+            driverId: null,
+            driverName: null,
+            firstWeight: 10000m,
+            isManualEntry: false,
+            operatorId: 1,
+            remarks: null,
+            printMode: TicketPrintMode.Split,
+            utcNow: DateTime.UtcNow);
+
+        tx.AddSnapshot(new WeightSnapshot(WeighStage.FirstWeight, @"C:\snaps\tx_s1_anpr.jpg", null, null, null));
+        tx.AddSnapshot(new WeightSnapshot(WeighStage.SecondWeight, @"C:\snaps\tx_s2_anpr.jpg", null, null, null));
+
+        PdfGenerationJobWorker.SelectSnapshotPaths(tx, PdfVersionType.FirstWeightSlip)
+            .Should().Equal(@"C:\snaps\tx_s1_anpr.jpg");
+
+        PdfGenerationJobWorker.SelectSnapshotPaths(tx, PdfVersionType.FinalTicket)
+            .Should().Equal(@"C:\snaps\tx_s2_anpr.jpg");
     }
 }

@@ -136,11 +136,7 @@ public sealed class PdfGenerationJobWorker : BackgroundService
             materialName,
             transporterName);
 
-        var snapshotPaths = transaction.Snapshots
-            .SelectMany(x => new[] { x.Cam1ImagePath, x.Cam2ImagePath, x.Cam3ImagePath, x.Cam4ImagePath })
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Cast<string>()
-            .ToArray();
+        var snapshotPaths = SelectSnapshotPaths(transaction, job.VersionType);
 
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
         timeoutCts.CancelAfter(PdfTimeout);
@@ -183,5 +179,19 @@ public sealed class PdfGenerationJobWorker : BackgroundService
             await fileStorage.DeleteIfExistsAsync(tempPath, CancellationToken.None);
             throw;
         }
+    }
+
+    internal static string[] SelectSnapshotPaths(WeighTransaction transaction, PdfVersionType versionType)
+    {
+        var targetStage = versionType == PdfVersionType.FirstWeightSlip
+            ? WeighStage.FirstWeight
+            : WeighStage.SecondWeight;
+
+        return transaction.Snapshots
+            .Where(x => x.WeighStage == targetStage)
+            .SelectMany(x => new[] { x.Cam1ImagePath, x.Cam2ImagePath, x.Cam3ImagePath, x.Cam4ImagePath })
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Cast<string>()
+            .ToArray();
     }
 }

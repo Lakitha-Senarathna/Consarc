@@ -50,13 +50,10 @@ public sealed class AnprServiceOptions
     /// <summary>Largest single part (for example a JPEG) that is skipped; a larger declared length means framing is lost.</summary>
     public long MaxPartBytes { get; init; } = 32L * 1024 * 1024;
 
-    /// <summary>Largest JPEG/image part buffered from the event stream or snapshot URL (2 MB).</summary>
+    /// <summary>Largest JPEG/image fetched from the snapshot URL (2 MB).</summary>
     public int MaxSnapshotBytes { get; init; } = 2 * 1024 * 1024;
 
-    /// <summary>Maximum age of a stream-captured snapshot before falling back to the HTTP snapshot URL.</summary>
-    public TimeSpan SnapshotMaxAge { get; init; } = TimeSpan.FromMinutes(3);
-
-    /// <summary>Timeout for fetching a fallback HTTP snapshot when saving a weigh transaction.</summary>
+    /// <summary>Timeout for fetching a live HTTP snapshot when saving a weigh transaction.</summary>
     public TimeSpan SnapshotFetchTimeout { get; init; } = TimeSpan.FromSeconds(3);
 
     /// <summary>How long Stop/Apply waits for the previous listener task to finish.</summary>
