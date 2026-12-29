@@ -32,10 +32,12 @@ public sealed class QuestPdfGenerator : IPdfGenerator
             {
                 container.Page(page =>
                 {
-                    page.Size(Cm(21.5f), hasImages ? Cm(17.5f) : Cm(13.8f));
-                    page.Margin(8);
-                    page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Arial"));
+                    page.Size(Cm(21.6f), hasImages ? Cm(17.5f) : Cm(14.0f));
+                    page.MarginVertical(14);
+                    page.MarginHorizontal(22);
+                    page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Arial"));
 
+                    page.Background().Element(ComposeOriginalCopyWatermark);
                     page.Content().Element(c => ComposeFirstWeightTicket(c, model, hasImages));
                 });
             }).GeneratePdf();
@@ -55,10 +57,12 @@ public sealed class QuestPdfGenerator : IPdfGenerator
             {
                 container.Page(page =>
                 {
-                    page.Size(Cm(21.5f), hasImages ? Cm(18.5f) : Cm(13.8f));
-                    page.Margin(8);
-                    page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Arial"));
+                    page.Size(Cm(21.6f), hasImages ? Cm(17.5f) : Cm(14.0f));
+                    page.MarginVertical(14);
+                    page.MarginHorizontal(22);
+                    page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Arial"));
 
+                    page.Background().Element(ComposeOriginalCopyWatermark);
                     page.Content().Element(c => ComposeFinalWeightTicket(c, model, hasImages));
                 });
             }).GeneratePdf();
@@ -102,82 +106,35 @@ public sealed class QuestPdfGenerator : IPdfGenerator
 
         container.Column(column =>
         {
-            column.Spacing(4);
+            column.Spacing(6);
 
-            column.Item().Element(c => ComposeCompactTicketHeader(
-                c,
-                model.CompanyProfile.Name,
-                model.CompanyProfile.Address,
-                model.CompanyProfile.Contact,
-                FormatDirection(tx.DirectionType.ToString())));
+            column.Item().Element(c => ComposeTicketHeader(c, model.CompanyProfile));
 
-            column.Item().PaddingTop(2).Row(row =>
+            column.Item().PaddingTop(6).Row(row =>
             {
-                row.RelativeItem().Element(c => ComposeFirstTicketLeftBlock(c, model));
-                row.ConstantItem(20);
-                row.RelativeItem().Element(c => ComposeFirstTicketRightBlock(c, model));
+                row.RelativeItem(1.15f).Element(c => ComposeTicketLeftDetails(c, tx));
+                row.ConstantItem(18);
+                row.RelativeItem(0.95f).Element(c => ComposeTicketRightDetails(c, tx, includeDateOut: false));
             });
 
-            column.Item().PaddingTop(4).Element(c => ComposeFirstWeightValueBlock(c, tx.FirstWeight));
+            column.Item().PaddingTop(10).Element(c => ComposeTicketWeights(
+                c,
+                tx.FirstWeight,
+                secondWeight: null,
+                netWeight: null));
+
+            column.Item().PaddingTop(8).Element(c => ComposeTicketRemarks(
+                c,
+                BuildStageRemarks(tx, isInitial: true),
+                secondRemark: null,
+                includeSecondRemark: false));
 
             if (hasImages)
                 column.Item().PaddingTop(4).Element(c => ComposeCompactTicketImages(c, model.SnapshotPaths));
 
-            column.Item().PaddingTop(6).Element(ComposeCompactSignatures);
-            column.Item().PaddingTop(4).Element(ComposeCompactFooter);
-        });
-    }
-
-    private void ComposeFirstTicketLeftBlock(IContainer container, FirstWeightPdfModel model)
-    {
-        var tx = model.Transaction;
-        var remarks = BuildRemarks(tx);
-
-        container.Column(column =>
-        {
-            column.Spacing(3);
-
-            CompactField(column, "Transaction No", tx.TransactionNumber);
-            CompactField(column, "Supplier", LookupDisplayName(tx.SupplierName, tx.SupplierId));
-            CompactField(column, "Vehicle No", tx.VehicleNumber);
-            CompactField(column, "Material", LookupDisplayName(tx.MaterialName, tx.MaterialId));
-            CompactField(column, "Remark", remarks);
-        });
-    }
-
-    private void ComposeFirstTicketRightBlock(IContainer container, FirstWeightPdfModel model)
-    {
-        var tx = model.Transaction;
-
-        container.Column(column =>
-        {
-            column.Spacing(3);
-
-            CompactField(column, "Transporter", OptionalDisplayName(tx.TransporterName));
-            CompactField(column, "Driver", tx.DriverName ?? "-");
-            CompactField(column, "Date/Time in", PdfDateTimeFormatter.FormatDateTime(tx.FirstWeightDateTimeUtc));
-            CompactField(column, "Date/Time out", "-");
-        });
-    }
-
-    private void ComposeFirstWeightValueBlock(IContainer container, decimal firstWeight)
-    {
-        container.AlignCenter().Row(row =>
-        {
-            row.ConstantItem(110).AlignRight().Text(text =>
-            {
-                text.Span("1").Bold().FontSize(14);
-                text.Span("st").Superscript().FontSize(9);
-                text.Span(" weight").Bold().FontSize(14);
-            });
-
-            row.ConstantItem(20);
-
-            row.ConstantItem(120).AlignLeft().Text(text =>
-            {
-                text.Span(": ").Bold().FontSize(14);
-                text.Span(FormatWeight(firstWeight)).Bold().FontSize(14);
-            });
+            column.Item().ExtendVertical();
+            column.Item().Element(c => ComposeTicketSignatures(c, tx.OperatorName));
+            column.Item().PaddingTop(2).Element(ComposeTicketFooter);
         });
     }
 
@@ -191,191 +148,40 @@ public sealed class QuestPdfGenerator : IPdfGenerator
         bool hasImages)
     {
         var tx = model.Transaction;
+        var secondWeight = tx.SecondWeight ?? 0m;
+        var netWeight = tx.NetWeight ?? Math.Abs(tx.FirstWeight - secondWeight);
 
         container.Column(column =>
         {
-            column.Spacing(4);
+            column.Spacing(6);
 
-            column.Item().Element(c => ComposeCompactTicketHeader(
-                c,
-                model.CompanyProfile.Name,
-                model.CompanyProfile.Address,
-                model.CompanyProfile.Contact,
-                FormatDirection(tx.DirectionType.ToString())));
+            column.Item().Element(c => ComposeTicketHeader(c, model.CompanyProfile));
 
-            column.Item().PaddingTop(2).Row(row =>
+            column.Item().PaddingTop(6).Row(row =>
             {
-                row.RelativeItem().Element(c => ComposeFinalTicketLeftBlock(c, model));
-                row.ConstantItem(20);
-                row.RelativeItem().Element(c => ComposeFinalTicketRightBlock(c, model));
+                row.RelativeItem(1.15f).Element(c => ComposeTicketLeftDetails(c, tx));
+                row.ConstantItem(18);
+                row.RelativeItem(0.95f).Element(c => ComposeTicketRightDetails(c, tx, includeDateOut: true));
             });
 
-            column.Item().PaddingTop(4).Element(c =>
-                ComposeFinalWeightValueBlock(
-                    c,
-                    tx.FirstWeight,
-                    tx.SecondWeight ?? 0,
-                    tx.ScaleNetWeightDisplay,
-                    tx.BagDeductionDisplay,
-                    tx.NetAfterBagDeductionKg ?? tx.ScaleNetWeightDisplay - tx.BagDeductionDisplay,
-                    tx.QualityDeductionKg,
-                    tx.FinalNetWeightDisplay));
+            column.Item().PaddingTop(10).Element(c => ComposeTicketWeights(
+                c,
+                tx.FirstWeight,
+                secondWeight: secondWeight,
+                netWeight: netWeight));
+
+            column.Item().PaddingTop(8).Element(c => ComposeTicketRemarks(
+                c,
+                BuildStageRemarks(tx, isInitial: true),
+                secondRemark: BuildStageRemarks(tx, isInitial: false),
+                includeSecondRemark: true));
 
             if (hasImages)
                 column.Item().PaddingTop(4).Element(c => ComposeCompactTicketImages(c, model.SnapshotPaths));
 
-            column.Item().PaddingTop(6).Element(ComposeCompactSignatures);
-            column.Item().PaddingTop(4).Element(ComposeCompactFooter);
-        });
-    }
-
-    private void ComposeFinalTicketLeftBlock(IContainer container, FinalWeightPdfModel model)
-    {
-        var tx = model.Transaction;
-        var remarks = BuildRemarks(tx);
-
-        container.Column(column =>
-        {
-            column.Spacing(3);
-
-            CompactField(column, "Transaction No", tx.TransactionNumber);
-            CompactField(column, "PO Number", tx.PurchaseOrderNumber ?? "-");
-            CompactField(column, "Supplier", LookupDisplayName(tx.SupplierName, tx.SupplierId));
-            CompactField(column, "Vehicle No", tx.VehicleNumber);
-            CompactField(column, "Material", LookupDisplayName(tx.MaterialName, tx.MaterialId));
-            CompactField(column, "Remark", remarks);
-        });
-    }
-
-    private void ComposeFinalTicketRightBlock(IContainer container, FinalWeightPdfModel model)
-    {
-        var tx = model.Transaction;
-
-        container.Column(column =>
-        {
-            column.Spacing(3);
-
-            CompactField(column, "Transporter", OptionalDisplayName(tx.TransporterName));
-            CompactField(column, "Driver", tx.DriverName ?? "-");
-            CompactField(column, "Bag Count", tx.BagCount?.ToString("N0") ?? "-");
-            if (tx.BagLines.Count > 0)
-                CompactField(column, "Bag Types", string.Join(", ", tx.BagLines.Select(x => $"{x.BagName} x{x.Count}")));
-            CompactField(column, "Date/Time in", PdfDateTimeFormatter.FormatDateTime(tx.FirstWeightDateTimeUtc));
-            CompactField(column, "Date/Time out", PdfDateTimeFormatter.FormatDateTime(tx.SecondWeightDateTimeUtc));
-        });
-    }
-
-    private void ComposeFinalWeightValueBlock(
-        IContainer container,
-        decimal firstWeight,
-        decimal secondWeight,
-        decimal scaleNetWeight,
-        decimal bagDeduction,
-        decimal netAfterBags,
-        decimal qualityDeduction,
-        decimal finalNetWeight)
-    {
-        container.AlignCenter().Column(column =>
-        {
-            column.Spacing(4);
-
-            column.Item().Row(row =>
-            {
-                row.ConstantItem(110).AlignRight().Text(text =>
-                {
-                    text.Span("1").Bold().FontSize(14);
-                    text.Span("st").Superscript().FontSize(9);
-                    text.Span(" weight").Bold().FontSize(14);
-                });
-
-                row.ConstantItem(20);
-
-                row.ConstantItem(120).AlignLeft().Text(text =>
-                {
-                    text.Span(": ").Bold().FontSize(14);
-                    text.Span(FormatWeight(firstWeight)).Bold().FontSize(14);
-                });
-            });
-
-            column.Item().Row(row =>
-            {
-                row.ConstantItem(110).AlignRight().Text(text =>
-                {
-                    text.Span("2").Bold().FontSize(14);
-                    text.Span("nd").Superscript().FontSize(9);
-                    text.Span(" weight").Bold().FontSize(14);
-                });
-
-                row.ConstantItem(20);
-
-                row.ConstantItem(120).AlignLeft().Text(text =>
-                {
-                    text.Span(": ").Bold().FontSize(14);
-                    text.Span(FormatWeight(secondWeight)).Bold().FontSize(14);
-                });
-            });
-
-            column.Item().Row(row =>
-            {
-                row.ConstantItem(110).AlignRight().Text(text =>
-                {
-                    text.Span("Scale net").Bold().FontSize(14);
-                });
-
-                row.ConstantItem(20);
-
-                row.ConstantItem(120).AlignLeft().Text(text =>
-                {
-                    text.Span(": ").Bold().FontSize(14);
-                    text.Span(FormatWeight(scaleNetWeight)).Bold().FontSize(14);
-                });
-            });
-
-            column.Item().Row(row =>
-            {
-                row.ConstantItem(110).AlignRight().Text(text =>
-                {
-                    text.Span("Bag deduction").Bold().FontSize(12);
-                });
-
-                row.ConstantItem(20);
-
-                row.ConstantItem(120).AlignLeft().Text(text =>
-                {
-                    text.Span(": ").Bold().FontSize(12);
-                    text.Span($"{bagDeduction:N3} kg").Bold().FontSize(12);
-                });
-            });
-
-            column.Item().Row(row =>
-            {
-                row.ConstantItem(110).AlignRight().Text("After bags").FontSize(11);
-                row.ConstantItem(20);
-                row.ConstantItem(120).AlignLeft().Text($": {netAfterBags:N3} kg").FontSize(11);
-            });
-
-            column.Item().Row(row =>
-            {
-                row.ConstantItem(110).AlignRight().Text("Quality deduction").FontSize(11);
-                row.ConstantItem(20);
-                row.ConstantItem(120).AlignLeft().Text($": {qualityDeduction:N3} kg").FontSize(11);
-            });
-
-            column.Item().Row(row =>
-            {
-                row.ConstantItem(110).AlignRight().Text(text =>
-                {
-                    text.Span("Final net").Bold().FontSize(14);
-                });
-
-                row.ConstantItem(20);
-
-                row.ConstantItem(120).AlignLeft().Text(text =>
-                {
-                    text.Span(": ").Bold().FontSize(14);
-                    text.Span($"{finalNetWeight:N3} kg").Bold().FontSize(14);
-                });
-            });
+            column.Item().ExtendVertical();
+            column.Item().Element(c => ComposeTicketSignatures(c, tx.OperatorName));
+            column.Item().PaddingTop(2).Element(ComposeTicketFooter);
         });
     }
 
@@ -383,47 +189,180 @@ public sealed class QuestPdfGenerator : IPdfGenerator
     // SHARED TICKET HELPERS
     // =========================================================
 
-    private void ComposeCompactTicketHeader(
+    private static void ComposeOriginalCopyWatermark(IContainer container)
+    {
+        container
+            .AlignCenter()
+            .AlignMiddle()
+            .Rotate(-22)
+            .Text("ORIGINAL COPY")
+            .FontSize(34)
+            .Bold()
+            .FontColor("#E5E7EB");
+    }
+
+    private static void ComposeTicketHeader(
         IContainer container,
-        string companyName,
-        string companyAddress,
-        string? companyContact,
-        string directionText)
+        TruckMate.Application.DTOs.Settings.CompanyProfileDto company)
     {
         container.Column(column =>
         {
-            column.Item().Text(text =>
+            column.Item().Row(row =>
             {
-                text.Span(companyName ?? string.Empty).Bold().FontSize(16);
+                row.RelativeItem().AlignBottom().Column(left =>
+                {
+                    left.Item().Text(company.Name ?? string.Empty).Bold().FontSize(17);
+
+                    if (!string.IsNullOrWhiteSpace(company.Address))
+                        left.Item().PaddingTop(1).Text(company.Address.Trim()).FontSize(8.5f);
+
+                    if (!string.IsNullOrWhiteSpace(company.Contact))
+                        left.Item().Text(company.Contact.Trim()).FontSize(8f);
+                });
+
+                row.ConstantItem(175).AlignBottom().Column(right =>
+                {
+                    right.Item().AlignCenter().Text("WEIGHBRIDGE TICKET").Bold().FontSize(12.5f);
+                    right.Item().AlignCenter().Text("ORIGINAL COPY").SemiBold().FontSize(8.5f);
+                });
             });
 
-            column.Item().Text(text =>
-            {
-                text.Span(companyAddress ?? string.Empty).FontSize(9);
-            });
-
-            column.Item().Text(text =>
-            {
-                text.Span(companyContact ?? string.Empty).FontSize(8);
-            });
-
-            column.Item().PaddingTop(2).LineHorizontal(1);
-
-            column.Item().AlignRight().Text(text =>
-            {
-                text.Span(directionText).FontSize(10);
-            });
+            column.Item().PaddingTop(6).LineHorizontal(1);
         });
     }
 
-    private void CompactField(ColumnDescriptor column, string label, string value)
+    private static void ComposeTicketLeftDetails(
+        IContainer container,
+        TruckMate.Application.DTOs.Transactions.WeighTransactionDto tx)
     {
-        column.Item().Text(text =>
+        container.Column(column =>
         {
-            text.Span(label).FontSize(9);
-            text.Span("      : ").FontSize(9);
-            text.Span(value ?? string.Empty).FontSize(9);
+            column.Spacing(3.5f);
+
+            TicketKeyValueRow(column, "TRANSACTION NO", tx.TransactionNumber);
+            TicketKeyValueRow(column, "VEHICLE NO", tx.VehicleNumber);
+            TicketKeyValueRow(column, "MODE", BuildModeText(tx));
+            TicketKeyValueRow(column, "SUPPLIER", LookupDisplayName(tx.SupplierName, tx.SupplierId));
+            TicketKeyValueRow(column, "MATERIAL", LookupDisplayName(tx.MaterialName, tx.MaterialId));
         });
+    }
+
+    private static void ComposeTicketRightDetails(
+        IContainer container,
+        TruckMate.Application.DTOs.Transactions.WeighTransactionDto tx,
+        bool includeDateOut)
+    {
+        container.Column(column =>
+        {
+            column.Spacing(3.5f);
+
+            TicketKeyValueRow(column, "TRANSPORTER", OptionalDisplayName(tx.TransporterName), labelWidth: 92);
+            TicketKeyValueRow(column, "DRIVER", OptionalDisplayName(tx.DriverName), labelWidth: 92);
+            TicketKeyValueRow(
+                column,
+                "DATE/TIME IN",
+                PdfDateTimeFormatter.FormatTicketDateTime(tx.FirstWeightDateTimeUtc),
+                labelWidth: 92);
+
+            if (includeDateOut)
+            {
+                TicketKeyValueRow(
+                    column,
+                    "DATE/TIME OUT",
+                    PdfDateTimeFormatter.FormatTicketDateTime(tx.SecondWeightDateTimeUtc),
+                    labelWidth: 92);
+            }
+        });
+    }
+
+    private static void ComposeTicketWeights(
+        IContainer container,
+        decimal firstWeight,
+        decimal? secondWeight,
+        decimal? netWeight)
+    {
+        container.Column(column =>
+        {
+            column.Spacing(5);
+
+            TicketWeightRow(column, "1ST WEIGHT", firstWeight);
+
+            if (secondWeight.HasValue)
+                TicketWeightRow(column, "2ND WEIGHT", secondWeight.Value);
+
+            if (netWeight.HasValue)
+                TicketWeightRow(column, "NET WEIGHT", netWeight.Value);
+        });
+    }
+
+    private static void ComposeTicketRemarks(
+        IContainer container,
+        string firstRemark,
+        string? secondRemark,
+        bool includeSecondRemark)
+    {
+        container.Column(column =>
+        {
+            column.Spacing(4);
+
+            TicketKeyValueRow(column, "1ST REMARK", firstRemark);
+
+            if (includeSecondRemark)
+                TicketKeyValueRow(column, "2ND REMARK", secondRemark ?? string.Empty);
+        });
+    }
+
+    private static void TicketKeyValueRow(
+        ColumnDescriptor column,
+        string label,
+        string value,
+        float labelWidth = 96,
+        float fontSize = 9.5f)
+    {
+        column.Item().Row(row =>
+        {
+            row.ConstantItem(labelWidth).Text(label).FontSize(fontSize);
+            row.ConstantItem(12).Text(":").FontSize(fontSize);
+            row.RelativeItem().Text(value ?? string.Empty).FontSize(fontSize);
+        });
+    }
+
+    private static void TicketWeightRow(ColumnDescriptor column, string label, decimal weightKg)
+    {
+        column.Item().Row(row =>
+        {
+            row.ConstantItem(96).Text(label).FontSize(13.5f);
+            row.ConstantItem(12).Text(":").FontSize(13.5f);
+            row.RelativeItem().Text($"{FormatWeight(weightKg)} kg").FontSize(13.5f);
+        });
+    }
+
+    private static string BuildModeText(TruckMate.Application.DTOs.Transactions.WeighTransactionDto tx)
+    {
+        var direction = FormatDirection(tx.DirectionType.ToString());
+        var option = tx.DirectionOptionName?.Trim();
+
+        if (string.IsNullOrWhiteSpace(option)
+            || string.Equals(direction, option, StringComparison.OrdinalIgnoreCase))
+        {
+            return direction;
+        }
+
+        return $"{direction} - {option}";
+    }
+
+    private static string BuildStageRemarks(
+        TruckMate.Application.DTOs.Transactions.WeighTransactionDto tx,
+        bool isInitial)
+    {
+        if (tx.Remarks is null || tx.Remarks.Count == 0)
+            return string.Empty;
+
+        return string.Join(" | ",
+            tx.Remarks
+                .Where(x => x.IsInitial == isInitial)
+                .Select(x => x.Text)
+                .Where(x => !string.IsNullOrWhiteSpace(x)));
     }
 
     private void ComposeCompactTicketImages(IContainer container, IReadOnlyCollection<string> snapshotPaths)
@@ -436,14 +375,11 @@ public sealed class QuestPdfGenerator : IPdfGenerator
         if (validImages.Count == 0)
             return;
 
-        container.Border(1).Padding(4).Column(column =>
+        container.Border(0.75f).Padding(4).Column(column =>
         {
-            column.Item().Text(text =>
-            {
-                text.Span("Camera Images").SemiBold().FontSize(8);
-            });
+            column.Item().Text("CAMERA IMAGES").SemiBold().FontSize(7.5f);
 
-            column.Item().PaddingTop(3).Table(table =>
+            column.Item().PaddingTop(2).Table(table =>
             {
                 table.ColumnsDefinition(columns =>
                 {
@@ -455,54 +391,59 @@ public sealed class QuestPdfGenerator : IPdfGenerator
                 {
                     table.Cell()
                         .Padding(2)
-                        .Height(Cm(2.8f))
-                        .Border(1)
+                        .Height(Cm(2.5f))
+                        .Border(0.75f)
                         .Element(c => c.Image(imagePath).FitArea());
                 }
             });
         });
     }
 
-    private void ComposeCompactSignatures(IContainer container)
+    private static void ComposeTicketSignatures(IContainer container, string? operatorName)
     {
+        var displayOperator = string.IsNullOrWhiteSpace(operatorName) ? " " : operatorName.Trim();
+
         container.Row(row =>
         {
-            CompactSignatureBox(row.RelativeItem(), "Operator");
-            row.ConstantItem(15);
-            CompactSignatureBox(row.RelativeItem(), "Driver/Supplier");
-            row.ConstantItem(15);
-            CompactSignatureBox(row.RelativeItem(), "Security");
+            row.RelativeItem().Column(col =>
+            {
+                col.Item().Text(displayOperator).SemiBold().FontSize(8.5f);
+                col.Item().PaddingTop(1).Text("---------------------------").FontSize(8.5f);
+                col.Item().Text("OPERATOR SIGNATURE").SemiBold().FontSize(8f);
+            });
+
+            row.ConstantItem(20);
+
+            row.RelativeItem().AlignBottom().Column(col =>
+            {
+                col.Item().AlignCenter().Text("---------------------------").FontSize(8.5f);
+                col.Item().AlignCenter().Text("DRIVER SIGNATURE").SemiBold().FontSize(8f);
+            });
+
+            row.ConstantItem(20);
+
+            row.RelativeItem().AlignBottom().Column(col =>
+            {
+                col.Item().AlignCenter().Text("---------------------------").FontSize(8.5f);
+                col.Item().AlignCenter().Text("CHECKED BY SUPERVISOR").SemiBold().FontSize(8f);
+            });
         });
     }
 
-    private void CompactSignatureBox(IContainer container, string title)
+    private static void ComposeTicketFooter(IContainer container)
     {
         container.Column(column =>
         {
-            column.Item().Height(18);
-            column.Item().AlignCenter().Text(text =>
+            column.Item().LineHorizontal(1);
+            column.Item().PaddingTop(3).Row(row =>
             {
-                text.Span("..............").Bold().FontSize(11);
-            });
-            column.Item().AlignCenter().Text(text =>
-            {
-                text.Span(title).FontSize(8);
-            });
-        });
-    }
+                row.RelativeItem().AlignLeft()
+                    .Text("DESIGN BY: RESEARCH & DEVELOPMENT TEAM AT HAYLEYS AVENTURA (PVT) LTD")
+                    .FontSize(7f);
 
-    private void ComposeCompactFooter(IContainer container)
-    {
-        container.Row(row =>
-        {
-            row.RelativeItem().AlignLeft().Text(text =>
-            {
-                text.Span("design by: Research & development Unit Hayleys Aventura Pvt Ltd.").FontSize(7);
-            });
-
-            row.RelativeItem().AlignRight().Text(text =>
-            {
-                text.Span("Contact: 034xxxxxxx").FontSize(7);
+                row.ConstantItem(140).AlignRight()
+                    .Text("CONTACT : 011-799 9777")
+                    .FontSize(7f);
             });
         });
     }
@@ -510,25 +451,6 @@ public sealed class QuestPdfGenerator : IPdfGenerator
     private static bool HasImages(IReadOnlyCollection<string> snapshotPaths)
     {
         return snapshotPaths.Any(x => !string.IsNullOrWhiteSpace(x) && File.Exists(x));
-    }
-
-    //private static string BuildRemarks(dynamic tx)
-    //{
-    //    return string.Join(" | ",
-    //        tx.Remarks
-    //            .Select((Func<dynamic, string>)(x => x.Text))
-    //            .Where((Func<string, bool>)(x => !string.IsNullOrWhiteSpace(x))));
-    //}
-
-    private static string BuildRemarks(TruckMate.Application.DTOs.Transactions.WeighTransactionDto tx)
-    {
-        if (tx.Remarks is null || tx.Remarks.Count == 0)
-            return string.Empty;
-
-        return string.Join(" | ",
-            tx.Remarks
-                .Select(x => x.Text)
-                .Where(x => !string.IsNullOrWhiteSpace(x)));
     }
 
     // =========================================================

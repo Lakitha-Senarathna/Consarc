@@ -60,7 +60,9 @@ public sealed class PdfDateTimeFormatterTests
             CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
 
             PdfDateTimeFormatter.FormatDateTime(SavedAtTen).Should().Be("22-07-2026 10:00");
+            PdfDateTimeFormatter.FormatTicketDateTime(SavedAtTen).Should().Be("22/07/2026 10:00");
             PdfDateTimeFormatter.FormatDateTime((DateTime?)null).Should().Be("-");
+            PdfDateTimeFormatter.FormatTicketDateTime((DateTime?)null).Should().Be("-");
             PdfDateTimeFormatter.FormatDate(null).Should().Be("-");
         }
         finally

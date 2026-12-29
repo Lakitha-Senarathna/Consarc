@@ -12,6 +12,7 @@ namespace TruckMate.Infrastructure.Pdf;
 public static class PdfDateTimeFormatter
 {
     public const string DateTimeFormat = "dd-MM-yyyy HH:mm";
+    public const string TicketDateTimeFormat = "dd/MM/yyyy HH:mm";
     public const string DateFormat = "dd-MM-yyyy";
 
     public static string FormatDateTime(DateTime stored) =>
@@ -19,6 +20,12 @@ public static class PdfDateTimeFormatter
 
     public static string FormatDateTime(DateTime? stored, string fallback = "-") =>
         stored.HasValue ? FormatDateTime(stored.Value) : fallback;
+
+    public static string FormatTicketDateTime(DateTime stored) =>
+        stored.ToString(TicketDateTimeFormat, CultureInfo.InvariantCulture);
+
+    public static string FormatTicketDateTime(DateTime? stored, string fallback = "-") =>
+        stored.HasValue ? FormatTicketDateTime(stored.Value) : fallback;
 
     public static string FormatDate(DateTime? stored, string fallback = "-") =>
         stored.HasValue ? stored.Value.ToString(DateFormat, CultureInfo.InvariantCulture) : fallback;

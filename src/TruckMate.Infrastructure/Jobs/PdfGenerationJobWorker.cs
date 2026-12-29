@@ -131,10 +131,18 @@ public sealed class PdfGenerationJobWorker : BackgroundService
                 .FirstOrDefaultAsync(stoppingToken)
             : null;
 
+        var operatorName = transaction.OperatorId > 0
+            ? await dbContext.Users
+                .Where(x => x.Id == transaction.OperatorId)
+                .Select(x => x.Username)
+                .FirstOrDefaultAsync(stoppingToken)
+            : null;
+
         var transactionDto = transaction.ToDto(
             supplierName,
             materialName,
-            transporterName);
+            transporterName,
+            operatorName);
 
         var snapshotPaths = SelectSnapshotPaths(transaction, job.VersionType);
 

@@ -53,4 +53,53 @@ public sealed class QuestPdfGeneratorTests
             await File.WriteAllBytesAsync(qaOutputPath, bytes);
         }
     }
+
+    [Fact]
+    public async Task GenerateFirstAndFinalTickets_WithCompanyOnlyAndFullTicketFields_ProduceValidPdfs()
+    {
+        var generator = new QuestPdfGenerator();
+        var tx = new WeighTransactionDto
+        {
+            TransactionNumber = "26-00024",
+            VehicleNumber = "LK-04",
+            DirectionType = DirectionType.GR,
+            DirectionOptionName = "DIRECT IMPORT PURCHASING",
+            Status = TransactionStatus.Completed,
+            SupplierId = 1,
+            SupplierName = "TEST",
+            MaterialId = 1,
+            MaterialName = "TEST",
+            TransporterName = "QQQ",
+            DriverName = "AAA",
+            OperatorName = "TEST1",
+            FirstWeight = 50m,
+            SecondWeight = 50m,
+            NetWeight = 0m,
+            FirstWeightDateTimeUtc = new DateTime(2026, 7, 15, 11, 42, 0),
+            SecondWeightDateTimeUtc = new DateTime(2026, 7, 20, 15, 43, 0),
+            Remarks = new[]
+            {
+                new TransactionRemarkDto { Id = 1, Text = "First note", IsInitial = true },
+                new TransactionRemarkDto { Id = 2, Text = "Second note", IsInitial = false }
+            }
+        };
+
+        // Company without address or contact renders just the company name.
+        var companyOnly = new CompanyProfileDto { Name = "COMPANY", Address = "", Contact = null };
+
+        var firstBytes = await generator.GenerateFirstWeightPdfAsync(new FirstWeightPdfModel
+        {
+            CompanyProfile = companyOnly,
+            Transaction = tx
+        });
+
+        var finalBytes = await generator.GenerateFinalWeightPdfAsync(new FinalWeightPdfModel
+        {
+            CompanyProfile = new CompanyProfileDto { Name = "COMPANY", Address = "Colombo", Contact = "011-799 9777" },
+            Transaction = tx
+        });
+
+        firstBytes.Take(4).Should().Equal("%PDF"u8.ToArray());
+        finalBytes.Take(4).Should().Equal("%PDF"u8.ToArray());
+    }
 }
