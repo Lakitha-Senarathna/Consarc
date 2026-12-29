@@ -116,4 +116,115 @@ public sealed class AnprSnapshotValidatorAndConfigTests
         AnprSnapshotDimensions.TargetWidth.Should().Be(224);
         AnprSnapshotDimensions.TargetHeight.Should().Be(224);
     }
+
+    [Fact]
+    public void Validator_ValidatesBackCameraIndependently()
+    {
+        var onlyBackEnabled = new AnprCameraSettings(
+            isEnabled: false,
+            cameraApiUrl: string.Empty,
+            username: string.Empty,
+            password: null,
+            authenticationMode: AnprAuthenticationMode.Digest,
+            backCamera: new AnprCameraEndpointSettings(
+                isEnabled: true,
+                cameraApiUrl: "http://192.168.1.101/ISAPI/Event/notification/alertStream",
+                username: "backadmin",
+                password: "secret",
+                authenticationMode: AnprAuthenticationMode.Digest,
+                snapshotUrl: "http://192.168.1.101/ISAPI/Streaming/channels/101/picture"));
+
+        AnprSettingsValidator.Validate(onlyBackEnabled, requireComplete: false).IsValid.Should().BeTrue();
+
+        var invalidBack = new AnprCameraSettings(
+            isEnabled: true,
+            cameraApiUrl: "http://192.168.1.100/ISAPI/Event/notification/alertStream",
+            username: "admin",
+            password: "secret",
+            authenticationMode: AnprAuthenticationMode.Digest,
+            backCamera: new AnprCameraEndpointSettings(
+                isEnabled: true,
+                cameraApiUrl: "not-a-url",
+                username: string.Empty,
+                password: null,
+                authenticationMode: AnprAuthenticationMode.Digest));
+
+        var result = AnprSettingsValidator.Validate(invalidBack, requireComplete: true);
+        result.IsValid.Should().BeFalse();
+        result.ErrorText.Should().Contain("Back Camera:");
+    }
+
+    [Fact]
+    public async Task ConfigurationService_SavesLoadsAndPreservesIndependentFrontAndBackCredentials()
+    {
+        var store = new MemorySettingsStore();
+        var service = new AnprConfigurationService(store, new StubCameraService(), new SuperAdminUserContext(), new StubEventLog());
+
+        var save = await service.SaveAsync(new AnprConfigurationRequest
+        {
+            IsEnabled = true,
+            CameraApiUrl = "http://192.168.1.100/ISAPI/Event/notification/alertStream",
+            SnapshotUrl = "http://192.168.1.100/snap1.jpg",
+            Username = "frontuser",
+            NewPassword = "frontpw",
+            AuthenticationMode = AnprAuthenticationMode.Digest,
+            BackCamera = new AnprEndpointConfigurationRequest
+            {
+                IsEnabled = true,
+                CameraApiUrl = "http://192.168.1.101/ISAPI/Event/notification/alertStream",
+                SnapshotUrl = "http://192.168.1.101/snap2.jpg",
+                Username = "backuser",
+                NewPassword = "backpw",
+                AuthenticationMode = AnprAuthenticationMode.Basic
+            }
+        });
+
+        save.IsSuccess.Should().BeTrue();
+        store.Stored.Password.Should().Be("frontpw");
+        store.Stored.BackCamera.Password.Should().Be("backpw");
+
+        // Saving with blank passwords keeps both existing passwords intact.
+        var update = await service.SaveAsync(new AnprConfigurationRequest
+        {
+            IsEnabled = true,
+            CameraApiUrl = "http://192.168.1.100/ISAPI/Event/notification/alertStream",
+            Username = "frontuser",
+            NewPassword = null,
+            AuthenticationMode = AnprAuthenticationMode.Digest,
+            BackCamera = new AnprEndpointConfigurationRequest
+            {
+                IsEnabled = true,
+                CameraApiUrl = "http://192.168.1.101/ISAPI/Event/notification/alertStream",
+                SnapshotUrl = "http://192.168.1.101/snap2.jpg",
+                Username = "backuser",
+                NewPassword = string.Empty,
+                AuthenticationMode = AnprAuthenticationMode.Basic
+            }
+        });
+
+        update.IsSuccess.Should().BeTrue();
+        store.Stored.Password.Should().Be("frontpw");
+        store.Stored.BackCamera.Password.Should().Be("backpw");
+
+        var loaded = await service.GetConfigurationAsync();
+        loaded.IsSuccess.Should().BeTrue();
+        loaded.Value!.BackCamera.Should().NotBeNull();
+        loaded.Value!.BackCamera!.IsEnabled.Should().BeTrue();
+        loaded.Value!.BackCamera!.HasStoredPassword.Should().BeTrue();
+        loaded.Value!.BackCamera!.SnapshotUrl.Should().Be("http://192.168.1.101/snap2.jpg");
+
+        var backTest = await service.TestBackConnectionAsync(new AnprConfigurationRequest
+        {
+            BackCamera = new AnprEndpointConfigurationRequest
+            {
+                IsEnabled = true,
+                CameraApiUrl = "http://192.168.1.101/ISAPI/Event/notification/alertStream",
+                Username = "backuser",
+                NewPassword = null,
+                AuthenticationMode = AnprAuthenticationMode.Basic
+            }
+        });
+        backTest.IsSuccess.Should().BeTrue();
+        backTest.Value!.IsSuccess.Should().BeTrue();
+    }
 }

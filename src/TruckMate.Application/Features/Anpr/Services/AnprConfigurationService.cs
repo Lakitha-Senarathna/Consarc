@@ -45,6 +45,7 @@ public sealed class AnprConfigurationService
             var loaded = await _store.LoadAsync(cancellationToken);
             var settings = loaded.Settings;
 
+            var back = settings.BackCamera;
             return Result<AnprConfigurationDto>.Success(new AnprConfigurationDto(
                 settings.IsEnabled,
                 settings.CameraApiUrl,
@@ -53,7 +54,14 @@ public sealed class AnprConfigurationService
                 settings.AuthenticationMode,
                 loaded.Problem,
                 settings.StalePlateProtectionSeconds,
-                settings.SnapshotUrl));
+                settings.SnapshotUrl,
+                new AnprEndpointConfigurationDto(
+                    back.IsEnabled,
+                    back.CameraApiUrl,
+                    back.SnapshotUrl,
+                    back.Username,
+                    back.HasPassword,
+                    back.AuthenticationMode)));
         }
         catch (OperationCanceledException)
         {
@@ -241,7 +249,7 @@ public sealed class AnprConfigurationService
             var settingsResult = await BuildSettingsAsync(request, cancellationToken);
             var candidate = settingsResult.Settings;
 
-            var validation = AnprSettingsValidator.Validate(candidate, requireComplete: true);
+            var validation = AnprSettingsValidator.ValidateEndpoint(candidate.FrontEndpoint, requireComplete: true);
             if (!validation.IsValid)
             {
                 return Result<AnprConnectionTestResult>.Success(
@@ -262,19 +270,84 @@ public sealed class AnprConfigurationService
         }
     }
 
+    public async Task<Result<AnprConnectionTestResult>> TestBackConnectionAsync(
+        AnprConfigurationRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var access = AccessPolicy.RequireSuperAdmin(_userContext);
+        if (!access.IsSuccess)
+            return Result<AnprConnectionTestResult>.Failure(access.Error ?? AccessPolicy.SuperAdminOnlyMessage);
+
+        try
+        {
+            var settingsResult = await BuildSettingsAsync(request, cancellationToken);
+            var back = settingsResult.Settings.BackCamera;
+
+            var validation = AnprSettingsValidator.ValidateEndpoint(back, requireComplete: true);
+            if (!validation.IsValid)
+            {
+                return Result<AnprConnectionTestResult>.Success(
+                    new AnprConnectionTestResult(AnprTestOutcome.InvalidConfiguration, validation.ErrorText));
+            }
+
+            var result = _cameraService is IAnprEndpointConnectionTester tester
+                ? await tester.TestEndpointConnectionAsync(back, cancellationToken)
+                : await _cameraService.TestConnectionAsync(
+                    back.ToSingleCameraSettings(settingsResult.Settings.StalePlateProtectionSeconds),
+                    cancellationToken);
+
+            return Result<AnprConnectionTestResult>.Success(result);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            await LogAsync(ex, "ANPR back camera connection test failed", nameof(TestBackConnectionAsync));
+            return Result<AnprConnectionTestResult>.Failure("The connection test failed unexpectedly. The error was logged.");
+        }
+    }
+
     private async Task<(AnprCameraSettings Settings, string? Problem)> BuildSettingsAsync(
         AnprConfigurationRequest request,
         CancellationToken cancellationToken)
     {
         var password = request.NewPassword;
+        var backRequest = request.BackCamera;
+        var backPassword = backRequest?.NewPassword;
         string? problem = null;
 
-        if (string.IsNullOrEmpty(password))
+        AnprCameraSettings? storedSettings = null;
+        if (string.IsNullOrEmpty(password) || (backRequest is not null && string.IsNullOrEmpty(backPassword)))
         {
-            // Blank password box means "keep the stored password".
             var stored = await _store.LoadAsync(cancellationToken);
-            password = stored.Settings.Password;
+            storedSettings = stored.Settings;
             problem = stored.Problem;
+        }
+
+        if (string.IsNullOrEmpty(password))
+            password = storedSettings?.Password;
+
+        AnprCameraEndpointSettings? backCamera = null;
+        if (backRequest is not null)
+        {
+            if (string.IsNullOrEmpty(backPassword))
+                backPassword = storedSettings?.BackCamera.Password;
+
+            backCamera = new AnprCameraEndpointSettings(
+                backRequest.IsEnabled,
+                backRequest.CameraApiUrl,
+                backRequest.Username,
+                backPassword,
+                backRequest.AuthenticationMode,
+                backRequest.SnapshotUrl);
+        }
+        else if (storedSettings is not null)
+        {
+            backCamera = storedSettings.BackCamera;
         }
 
         var settings = new AnprCameraSettings(
@@ -284,7 +357,8 @@ public sealed class AnprConfigurationService
             password,
             request.AuthenticationMode,
             request.StalePlateProtectionSeconds,
-            request.SnapshotUrl);
+            request.SnapshotUrl,
+            backCamera);
 
         return (settings, problem);
     }

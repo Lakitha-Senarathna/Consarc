@@ -120,23 +120,74 @@ public sealed class AnprTransactionSnapshotService : IAnprTransactionSnapshotSer
         DateTime utcNow,
         CancellationToken cancellationToken = default)
     {
+        var saved = await CaptureAndSaveDualAsync(transactionNumber, vehicleNumber, weighStageNumber, utcNow, cancellationToken)
+            .ConfigureAwait(false);
+        return saved.FrontImagePath ?? saved.BackImagePath;
+    }
+
+    public async Task<AnprSavedSnapshots> CaptureAndSaveDualAsync(
+        string transactionNumber,
+        string vehicleNumber,
+        int weighStageNumber,
+        DateTime utcNow,
+        CancellationToken cancellationToken = default)
+    {
         if (string.IsNullOrWhiteSpace(transactionNumber))
+            return new AnprSavedSnapshots(null, null);
+
+        try
+        {
+            var captured = await _snapshotProvider
+                .TryCaptureDualSnapshotsAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            var frontPath = await ResizeAndWriteAsync(
+                captured.FrontImageBytes,
+                transactionNumber,
+                weighStageNumber,
+                "front",
+                utcNow,
+                cancellationToken).ConfigureAwait(false);
+
+            var backPath = await ResizeAndWriteAsync(
+                captured.BackImageBytes,
+                transactionNumber,
+                weighStageNumber,
+                "back",
+                utcNow,
+                cancellationToken).ConfigureAwait(false);
+
+            return new AnprSavedSnapshots(frontPath, backPath);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "ANPR snapshot capture failed for transaction {TransactionNumber}.", transactionNumber);
+            return new AnprSavedSnapshots(null, null);
+        }
+    }
+
+    private async Task<string?> ResizeAndWriteAsync(
+        byte[]? rawBytes,
+        string transactionNumber,
+        int weighStageNumber,
+        string cameraRole,
+        DateTime utcNow,
+        CancellationToken cancellationToken)
+    {
+        if (rawBytes is null || rawBytes.Length == 0)
             return null;
 
         try
         {
-            var rawBytes = await _snapshotProvider
-                .TryGetOrCaptureSnapshotAsync(vehicleNumber, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (rawBytes is null || rawBytes.Length == 0)
-                return null;
-
             var resizedBytes = _imageResizer.ResizeToSquareJpeg(rawBytes, AnprSnapshotDimensions.TargetWidth);
             if (resizedBytes.Length == 0)
                 return null;
 
-            var targetPath = BuildSnapshotPath(transactionNumber, weighStageNumber, utcNow);
+            var targetPath = BuildSnapshotPath(transactionNumber, weighStageNumber, cameraRole, utcNow);
             var directory = Path.GetDirectoryName(targetPath);
             if (!string.IsNullOrEmpty(directory))
                 Directory.CreateDirectory(directory);
@@ -163,22 +214,29 @@ public sealed class AnprTransactionSnapshotService : IAnprTransactionSnapshotSer
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "ANPR snapshot capture failed for transaction {TransactionNumber}.", transactionNumber);
+            _logger.LogWarning(ex, "ANPR {CameraRole} snapshot save failed for transaction {TransactionNumber}.", cameraRole, transactionNumber);
             return null;
         }
     }
 
-    internal string BuildSnapshotPath(string transactionNumber, int weighStageNumber, DateTime utcNow)
+    internal string BuildSnapshotPath(string transactionNumber, int weighStageNumber, DateTime utcNow) =>
+        BuildSnapshotPath(transactionNumber, weighStageNumber, "anpr", utcNow);
+
+    internal string BuildSnapshotPath(string transactionNumber, int weighStageNumber, string cameraRole, DateTime utcNow)
     {
         var invalidChars = Path.GetInvalidFileNameChars();
         var sanitized = new string(transactionNumber.Trim().Select(c => invalidChars.Contains(c) ? '_' : c).ToArray());
         if (string.IsNullOrWhiteSpace(sanitized))
             sanitized = "tx";
 
+        var suffix = string.Equals(cameraRole, "anpr", StringComparison.OrdinalIgnoreCase)
+            ? $"{sanitized}_s{weighStageNumber}_anpr.jpg"
+            : $"{sanitized}_s{weighStageNumber}_{cameraRole}_anpr.jpg";
+
         return Path.Combine(
             _snapshotsRootDirectory,
             utcNow.ToString("yyyy"),
             utcNow.ToString("MM"),
-            $"{sanitized}_s{weighStageNumber}_anpr.jpg");
+            suffix);
     }
 }

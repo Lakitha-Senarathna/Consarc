@@ -97,28 +97,33 @@ public sealed class AnprSettingsFileStore : IAnprSettingsStore
             if (stored is null || stored.Version != CurrentVersion)
                 return DisabledWithProblem("The saved ANPR settings are in an unknown format. ANPR is disabled; save the settings again.");
 
-            string username = string.Empty;
-            string? password = null;
             string? problem = null;
 
-            if (!string.IsNullOrWhiteSpace(stored.ProtectedCredentials))
-            {
-                try
-                {
-                    var credentials = JsonSerializer.Deserialize<StoredCredentials>(
-                        _secretProtector.Unprotect(stored.ProtectedCredentials), JsonOptions);
-                    username = credentials?.Username ?? string.Empty;
-                    password = string.IsNullOrEmpty(credentials?.Password) ? null : credentials!.Password;
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    problem = "The saved camera credentials cannot be read on this computer. Enter the user name and password again and save.";
-                }
-            }
+            var (username, password, frontProblem) = UnprotectCredentials(stored.ProtectedCredentials, "camera");
+            problem = Join(problem, frontProblem);
 
             var mode = Enum.TryParse<AnprAuthenticationMode>(stored.AuthenticationMode, ignoreCase: true, out var parsedMode)
                 ? parsedMode
                 : AnprAuthenticationMode.Digest;
+
+            var backCamera = AnprCameraEndpointSettings.Disabled;
+            if (stored.BackCamera is { } storedBack)
+            {
+                var (backUser, backPass, backProblem) = UnprotectCredentials(storedBack.ProtectedCredentials, "Back camera");
+                problem = Join(problem, backProblem);
+
+                var backMode = Enum.TryParse<AnprAuthenticationMode>(storedBack.AuthenticationMode, ignoreCase: true, out var parsedBackMode)
+                    ? parsedBackMode
+                    : AnprAuthenticationMode.Digest;
+
+                backCamera = new AnprCameraEndpointSettings(
+                    storedBack.Enabled,
+                    storedBack.CameraApiUrl ?? string.Empty,
+                    backUser,
+                    backPass,
+                    backMode,
+                    storedBack.SnapshotUrl);
+            }
 
             // A file written before the setting existed has no value: use the default. A value outside the allowed range
             // (hand-edited file) is replaced by the default and reported.
@@ -143,7 +148,8 @@ public sealed class AnprSettingsFileStore : IAnprSettingsStore
                 password,
                 mode,
                 stalePlateSeconds,
-                stored.SnapshotUrl);
+                stored.SnapshotUrl,
+                backCamera);
 
             // Existing settings keep working, but a broken access-group configuration is reported on every load.
             problem = Join(problem, GetAccessPolicyProblem());
@@ -165,11 +171,21 @@ public sealed class AnprSettingsFileStore : IAnprSettingsStore
         if (accessProblem is not null)
             throw new AnprSettingsAccessException(accessProblem);
 
-        string? protectedCredentials = null;
-        if (!string.IsNullOrEmpty(settings.Username) || settings.HasPassword)
+        var protectedCredentials = ProtectCredentials(settings.Username, settings.HasPassword, settings.Password);
+        StoredEndpointSettings? storedBackCamera = null;
+        if (settings.BackCamera.HasAnyConfiguration)
         {
-            protectedCredentials = _secretProtector.Protect(JsonSerializer.Serialize(
-                new StoredCredentials { Username = settings.Username, Password = settings.Password }, JsonOptions));
+            storedBackCamera = new StoredEndpointSettings
+            {
+                Enabled = settings.BackCamera.IsEnabled,
+                CameraApiUrl = settings.BackCamera.CameraApiUrl,
+                SnapshotUrl = string.IsNullOrWhiteSpace(settings.BackCamera.SnapshotUrl) ? null : settings.BackCamera.SnapshotUrl,
+                AuthenticationMode = settings.BackCamera.AuthenticationMode.ToString(),
+                ProtectedCredentials = ProtectCredentials(
+                    settings.BackCamera.Username,
+                    settings.BackCamera.HasPassword,
+                    settings.BackCamera.Password)
+            };
         }
 
         var stored = new StoredAnprSettings
@@ -180,7 +196,8 @@ public sealed class AnprSettingsFileStore : IAnprSettingsStore
             SnapshotUrl = string.IsNullOrWhiteSpace(settings.SnapshotUrl) ? null : settings.SnapshotUrl,
             AuthenticationMode = settings.AuthenticationMode.ToString(),
             StalePlateProtectionSeconds = settings.StalePlateProtectionSeconds,
-            ProtectedCredentials = protectedCredentials
+            ProtectedCredentials = protectedCredentials,
+            BackCamera = storedBackCamera
         };
 
         var json = JsonSerializer.SerializeToUtf8Bytes(stored, JsonOptions);
@@ -336,6 +353,34 @@ public sealed class AnprSettingsFileStore : IAnprSettingsStore
         }
     }
 
+    private (string Username, string? Password, string? Problem) UnprotectCredentials(string? protectedCredentials, string label)
+    {
+        if (string.IsNullOrWhiteSpace(protectedCredentials))
+            return (string.Empty, null, null);
+
+        try
+        {
+            var credentials = JsonSerializer.Deserialize<StoredCredentials>(
+                _secretProtector.Unprotect(protectedCredentials), JsonOptions);
+            var username = credentials?.Username ?? string.Empty;
+            var password = string.IsNullOrEmpty(credentials?.Password) ? null : credentials!.Password;
+            return (username, password, null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return (string.Empty, null, $"The saved {label} credentials cannot be read on this computer. Enter the user name and password again and save.");
+        }
+    }
+
+    private string? ProtectCredentials(string username, bool hasPassword, string? password)
+    {
+        if (string.IsNullOrEmpty(username) && !hasPassword)
+            return null;
+
+        return _secretProtector.Protect(JsonSerializer.Serialize(
+            new StoredCredentials { Username = username, Password = password }, JsonOptions));
+    }
+
     private sealed class StoredAnprSettings
     {
         public int Version { get; set; }
@@ -344,6 +389,16 @@ public sealed class AnprSettingsFileStore : IAnprSettingsStore
         public string? SnapshotUrl { get; set; }
         public string? AuthenticationMode { get; set; }
         public int? StalePlateProtectionSeconds { get; set; }
+        public string? ProtectedCredentials { get; set; }
+        public StoredEndpointSettings? BackCamera { get; set; }
+    }
+
+    private sealed class StoredEndpointSettings
+    {
+        public bool Enabled { get; set; }
+        public string? CameraApiUrl { get; set; }
+        public string? SnapshotUrl { get; set; }
+        public string? AuthenticationMode { get; set; }
         public string? ProtectedCredentials { get; set; }
     }
 

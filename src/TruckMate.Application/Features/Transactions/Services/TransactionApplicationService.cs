@@ -2092,17 +2092,17 @@ public sealed class TransactionApplicationService
 
         try
         {
-            var savedPath = await _anprSnapshotService.CaptureAndSaveAsync(
+            var saved = await _anprSnapshotService.CaptureAndSaveDualAsync(
                 entity.TransactionNumber,
                 entity.VehicleNumber,
                 weighStageNumber,
                 _dateTimeProvider.Now,
                 cancellationToken);
 
-            if (string.IsNullOrWhiteSpace(savedPath))
+            if (!saved.HasAny)
                 return;
 
-            entity.AddSnapshot(new WeightSnapshot(weighStage, savedPath, null, null, null));
+            entity.AddSnapshot(new WeightSnapshot(weighStage, saved.FrontImagePath, saved.BackImagePath, null, null));
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

@@ -307,28 +307,73 @@ public sealed partial class OperationPageViewModel : ViewModelBase, IDisposable
 
     private void ApplyAnprStatus(AnprServiceStatus status)
     {
-        IsAnprEnabled = status.State != AnprConnectionState.Disabled;
+        var frontState = status.State;
+        var backState = status.BackCamera?.State ?? AnprConnectionState.Disabled;
+        var frontEnabled = frontState != AnprConnectionState.Disabled;
+        var backEnabled = backState != AnprConnectionState.Disabled;
+
+        IsAnprEnabled = frontEnabled || backEnabled;
 
         // A duration saved in Settings applies to the very next detection: no restart, no reconnect.
         if (AnprStalePlateProtection.IsValid(status.StalePlateProtectionSeconds))
             _anprCoordinator.StalePlateWindow = TimeSpan.FromSeconds(status.StalePlateProtectionSeconds);
 
-        AnprStatusText = status.State switch
+        if (!IsAnprEnabled)
         {
-            AnprConnectionState.Connected => "ANPR camera: waiting for vehicle",
-            AnprConnectionState.Connecting => "ANPR camera: connecting",
-            AnprConnectionState.Reconnecting => "ANPR camera: reconnecting (manual entry available)",
-            AnprConnectionState.AuthenticationFailed => "ANPR camera: login failed (manual entry available)",
-            AnprConnectionState.ConnectionError => "ANPR camera: offline (manual entry available)",
+            AnprStatusText = string.Empty;
+            AnprStatusKind = "Idle";
+            return;
+        }
+
+        if (frontEnabled && backEnabled)
+        {
+            AnprStatusText = $"ANPR Front: {ShortAnprLabel(frontState)}  |  Back: {ShortAnprLabel(backState)}";
+            AnprStatusKind = CombineAnprKinds(frontState, backState);
+            return;
+        }
+
+        var activeState = frontEnabled ? frontState : backState;
+        var labelPrefix = frontEnabled ? "ANPR camera" : "ANPR back camera";
+
+        AnprStatusText = activeState switch
+        {
+            AnprConnectionState.Connected => $"{labelPrefix}: waiting for vehicle",
+            AnprConnectionState.Connecting => $"{labelPrefix}: connecting",
+            AnprConnectionState.Reconnecting => $"{labelPrefix}: reconnecting (manual entry available)",
+            AnprConnectionState.AuthenticationFailed => $"{labelPrefix}: login failed (manual entry available)",
+            AnprConnectionState.ConnectionError => $"{labelPrefix}: offline (manual entry available)",
             _ => string.Empty
         };
-        AnprStatusKind = status.State switch
-        {
-            AnprConnectionState.Connected => "Ok",
-            AnprConnectionState.Connecting or AnprConnectionState.Reconnecting => "Warning",
-            AnprConnectionState.AuthenticationFailed or AnprConnectionState.ConnectionError => "Error",
-            _ => "Idle"
-        };
+        AnprStatusKind = StateToKind(activeState);
+    }
+
+    private static string ShortAnprLabel(AnprConnectionState state) => state switch
+    {
+        AnprConnectionState.Connected => "Ready",
+        AnprConnectionState.Connecting => "Connecting",
+        AnprConnectionState.Reconnecting => "Reconnecting",
+        AnprConnectionState.AuthenticationFailed => "Login Failed",
+        AnprConnectionState.ConnectionError => "Offline",
+        _ => "Disabled"
+    };
+
+    private static string StateToKind(AnprConnectionState state) => state switch
+    {
+        AnprConnectionState.Connected => "Ok",
+        AnprConnectionState.Connecting or AnprConnectionState.Reconnecting => "Warning",
+        AnprConnectionState.AuthenticationFailed or AnprConnectionState.ConnectionError => "Error",
+        _ => "Idle"
+    };
+
+    private static string CombineAnprKinds(AnprConnectionState front, AnprConnectionState back)
+    {
+        var frontKind = StateToKind(front);
+        var backKind = StateToKind(back);
+        if (frontKind == "Error" || backKind == "Error")
+            return "Error";
+        if (frontKind == "Warning" || backKind == "Warning")
+            return "Warning";
+        return frontKind == "Ok" || backKind == "Ok" ? "Ok" : "Idle";
     }
 
     private async Task ProceedAsync()

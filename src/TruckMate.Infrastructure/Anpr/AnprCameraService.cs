@@ -6,18 +6,18 @@ using TruckMate.Application.Anpr;
 namespace TruckMate.Infrastructure.Anpr;
 
 /// <summary>
-/// The one managed connection to the ANPR camera.
+/// Manages up to two independent ANPR camera connections (Front and Back).
 /// <list type="bullet">
-/// <item>Start, apply, stop and dispose are serialised by a gate, and the previous listener is fully stopped before a new
-/// one starts, so there is never more than one listener (see <see cref="ActiveListenerCount"/>).</item>
-/// <item>The listener runs on its own thread-pool task with its own <see cref="CancellationTokenSource"/>; it never touches
-/// the UI thread, SQL Server, or the indicator.</item>
+/// <item>Start, apply, stop and dispose are serialised by a gate, and each camera slot stops its previous listener
+/// before starting a new one so no slot ever overlaps two listeners (see <see cref="ActiveListenerCount"/>).</item>
+/// <item>Each camera listener runs on its own thread-pool task with its own <see cref="CancellationTokenSource"/>; it
+/// never touches the UI thread, SQL Server, or the indicator.</item>
 /// <item>Reconnects use bounded exponential back-off with jitter; authentication failures back off for minutes and stop
-/// after a few attempts so a wrong password cannot lock the camera account.</item>
-/// <item>Plate events are de-duplicated and raised synchronously on the listener task; no queue exists to grow.</item>
+/// after a few attempts so a wrong password cannot lock a camera account.</item>
+/// <item>Plate events from either camera are de-duplicated per camera and published cleanly.</item>
 /// </list>
 /// </summary>
-public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvider, IDisposable, IAsyncDisposable
+public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvider, IAnprEndpointConnectionTester, IDisposable, IAsyncDisposable
 {
     private readonly IAnprSettingsStore _store;
     private readonly AnprServiceOptions _options;
@@ -26,18 +26,13 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _statusSync = new();
-    private readonly object _duplicateSync = new();
 
-    private ListenerHandle? _listener;
+    private readonly CameraSlot _frontSlot = new("Front", isFront: true);
+    private readonly CameraSlot _backSlot = new("Back", isFront: false);
+
     private AnprServiceStatus _status = AnprServiceStatus.Initial;
-    private int _activeGeneration;
-    private int _generationCounter;
-    private bool _disposed;
-
-    private string? _lastPlate;
-    private DateTime _lastPlateSeenUtc;
-    private volatile string? _redactPassword;
     private AnprCameraSettings? _appliedSettings;
+    private bool _disposed;
 
     private int _activeListeners;
     private long _connectionAttempts;
@@ -70,7 +65,7 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
 
     // ---- diagnostics (read-only; used by tests and support) ------------------------------------------------------
 
-    /// <summary>Number of listener tasks currently running. Always 0 or 1.</summary>
+    /// <summary>Number of listener tasks currently running across Front and Back cameras (0, 1, or 2).</summary>
     public int ActiveListenerCount => Volatile.Read(ref _activeListeners);
     public long ConnectionAttempts => Interlocked.Read(ref _connectionAttempts);
     public long PartsReceived => Interlocked.Read(ref _partsReceived);
@@ -86,7 +81,6 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
     {
         var loaded = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
 
-        // A configuration problem (unreadable credentials, unusable access group, ...) is always visible in the local log.
         if (!string.IsNullOrWhiteSpace(loaded.Problem))
             _eventLog.Error("ANPR settings problem: " + loaded.Problem);
 
@@ -104,10 +98,16 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await StopListenerAsync().ConfigureAwait(false);
-            BeginNewGeneration();
+            await Task.WhenAll(
+                StopSlotListenerAsync(_frontSlot),
+                StopSlotListenerAsync(_backSlot)).ConfigureAwait(false);
+
+            BeginNewGeneration(_frontSlot);
+            BeginNewGeneration(_backSlot);
             _appliedSettings = null;
-            SetStatusDirect(s => s with { State = AnprConnectionState.Disabled });
+
+            SetSlotStatusDirect(_frontSlot, s => s with { State = AnprConnectionState.Disabled });
+            SetSlotStatusDirect(_backSlot, s => s with { State = AnprConnectionState.Disabled });
         }
         finally
         {
@@ -115,13 +115,21 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         }
     }
 
-    public async Task<AnprConnectionTestResult> TestConnectionAsync(
+    public Task<AnprConnectionTestResult> TestConnectionAsync(
         AnprCameraSettings settings,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        return TestEndpointConnectionAsync(settings.FrontEndpoint, cancellationToken);
+    }
 
-        var validation = AnprSettingsValidator.Validate(settings, requireComplete: true);
+    public async Task<AnprConnectionTestResult> TestEndpointConnectionAsync(
+        AnprCameraEndpointSettings settings,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var validation = AnprSettingsValidator.ValidateEndpoint(settings, requireComplete: true);
         if (!validation.IsValid)
             return new AnprConnectionTestResult(AnprTestOutcome.InvalidConfiguration, validation.ErrorText);
 
@@ -135,7 +143,6 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
 
         try
         {
-            // Temporary connection: opened, checked and disposed right here. It is independent of the listener.
             using var connection = await AnprHttpStreamOpener
                 .OpenAsync(settings, _options, _options.TestTimeout, cancellationToken)
                 .ConfigureAwait(false);
@@ -159,6 +166,55 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         }
     }
 
+    // ---- IAnprSnapshotProvider -----------------------------------------------------------------------------------
+
+    public async Task<byte[]?> TryGetOrCaptureSnapshotAsync(string? vehicleNumber, CancellationToken cancellationToken = default)
+    {
+        var settings = await GetCurrentSettingsAsync(cancellationToken).ConfigureAwait(false);
+        return await CaptureEndpointSnapshotAsync(settings.FrontEndpoint, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<AnprDualSnapshotResult> TryCaptureDualSnapshotsAsync(CancellationToken cancellationToken = default)
+    {
+        var settings = await GetCurrentSettingsAsync(cancellationToken).ConfigureAwait(false);
+
+        var frontTask = CaptureEndpointSnapshotAsync(settings.FrontEndpoint, cancellationToken);
+        var backTask = CaptureEndpointSnapshotAsync(settings.BackCamera, cancellationToken);
+
+        await Task.WhenAll(frontTask, backTask).ConfigureAwait(false);
+
+        return new AnprDualSnapshotResult(frontTask.Result, backTask.Result);
+    }
+
+    private async Task<AnprCameraSettings> GetCurrentSettingsAsync(CancellationToken cancellationToken)
+    {
+        var settings = _appliedSettings;
+        if (settings is not null)
+            return settings;
+
+        var loaded = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
+        return loaded.Settings;
+    }
+
+    private async Task<byte[]?> CaptureEndpointSnapshotAsync(
+        AnprCameraEndpointSettings endpointSettings,
+        CancellationToken cancellationToken)
+    {
+        if (!endpointSettings.IsEnabled)
+            return null;
+
+        var snapshotUri = AnprHttpStreamOpener.ResolveSnapshotUri(endpointSettings);
+        if (snapshotUri is null)
+            return null;
+
+        return await AnprHttpStreamOpener.TryFetchSnapshotAsync(
+            endpointSettings,
+            snapshotUri,
+            _options.MaxSnapshotBytes,
+            _options.SnapshotFetchTimeout,
+            cancellationToken).ConfigureAwait(false);
+    }
+
     // ---- lifecycle ----------------------------------------------------------------------------------------------
 
     private async Task ApplyCoreAsync(AnprCameraSettings settings, string? storedProblem, CancellationToken cancellationToken)
@@ -168,75 +224,15 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         {
             ThrowIfDisposed();
 
-            _redactPassword = settings.Password;
-
             var stalePlateSeconds = AnprStalePlateProtection.IsValid(settings.StalePlateProtectionSeconds)
                 ? settings.StalePlateProtectionSeconds
                 : AnprStalePlateProtection.DefaultSeconds;
 
-            // Only the stale-plate duration changed and the camera connection is healthy: keep the listener and the open
-            // stream untouched and just publish the new value. No reconnect, nothing for the operator to notice.
-            if (settings.IsEnabled
-                && _listener is { Task.IsCompleted: false }
-                && _appliedSettings is { } previous
-                && previous.SameConnectionAs(settings)
-                && Status.State == AnprConnectionState.Connected)
-            {
-                _appliedSettings = settings;
-                SetStatusDirect(s => s with { StalePlateProtectionSeconds = stalePlateSeconds });
-                _eventLog.Info($"Stale plate protection duration is now {stalePlateSeconds} s (connection kept).");
-                return;
-            }
-
-            // Old listener first, completely, so two listeners can never overlap.
-            await StopListenerAsync().ConfigureAwait(false);
-            var generation = BeginNewGeneration();
             _appliedSettings = settings;
+            UpdateStalePlateDuration(stalePlateSeconds);
 
-            if (!settings.IsEnabled)
-            {
-                SetStatusDirect(s => s with
-                {
-                    State = AnprConnectionState.Disabled,
-                    LastError = null,
-                    LastErrorAtUtc = null,
-                    StalePlateProtectionSeconds = stalePlateSeconds
-                });
-                _logger.LogInformation("ANPR service disabled.");
-                return;
-            }
-
-            var validation = AnprSettingsValidator.Validate(settings, requireComplete: true);
-            if (!validation.IsValid)
-            {
-                var message = "ANPR configuration is incomplete: " + validation.ErrorText;
-                if (!string.IsNullOrWhiteSpace(storedProblem))
-                    message = storedProblem + " " + message;
-
-                SetStatusDirect(s => s with
-                {
-                    State = AnprConnectionState.ConnectionError,
-                    LastError = message,
-                    LastErrorAtUtc = DateTime.UtcNow,
-                    StalePlateProtectionSeconds = stalePlateSeconds
-                });
-                _logger.LogWarning("ANPR service not started: {Reason}", message);
-                return;
-            }
-
-            SetStatusDirect(s => s with
-            {
-                State = AnprConnectionState.Connecting,
-                LastError = null,
-                LastErrorAtUtc = null,
-                StalePlateProtectionSeconds = stalePlateSeconds
-            });
-
-            var handle = new ListenerHandle(generation);
-            handle.Task = Task.Run(() => RunListenerAsync(settings, handle));
-            _listener = handle;
-
-            _logger.LogInformation("ANPR listener started (generation {Generation}).", generation);
+            await ApplySlotAsync(_frontSlot, settings.FrontEndpoint, storedProblem).ConfigureAwait(false);
+            await ApplySlotAsync(_backSlot, settings.BackCamera, storedProblem: null).ConfigureAwait(false);
         }
         finally
         {
@@ -244,13 +240,77 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         }
     }
 
-    private async Task StopListenerAsync()
+    private async Task ApplySlotAsync(
+        CameraSlot slot,
+        AnprCameraEndpointSettings endpointSettings,
+        string? storedProblem)
     {
-        var handle = _listener;
+        slot.RedactPassword = endpointSettings.Password;
+
+        if (endpointSettings.IsEnabled
+            && slot.Listener is { Task.IsCompleted: false }
+            && slot.AppliedSettings is { } previous
+            && previous.SameConnectionAs(endpointSettings)
+            && GetSlotStatus(slot).State == AnprConnectionState.Connected)
+        {
+            slot.AppliedSettings = endpointSettings;
+            return;
+        }
+
+        await StopSlotListenerAsync(slot).ConfigureAwait(false);
+        var generation = BeginNewGeneration(slot);
+        slot.AppliedSettings = endpointSettings;
+
+        if (!endpointSettings.IsEnabled)
+        {
+            SetSlotStatusDirect(slot, s => s with
+            {
+                State = AnprConnectionState.Disabled,
+                LastError = null,
+                LastErrorAtUtc = null
+            });
+            _logger.LogInformation("ANPR {CameraName} listener disabled.", slot.Name);
+            return;
+        }
+
+        var validation = AnprSettingsValidator.ValidateEndpoint(endpointSettings, requireComplete: true);
+        if (!validation.IsValid)
+        {
+            var message = "ANPR configuration is incomplete: " + validation.ErrorText;
+            if (!string.IsNullOrWhiteSpace(storedProblem))
+                message = storedProblem + " " + message;
+
+            SetSlotStatusDirect(slot, s => s with
+            {
+                State = AnprConnectionState.ConnectionError,
+                LastError = message,
+                LastErrorAtUtc = DateTime.UtcNow
+            });
+            _logger.LogWarning("ANPR {CameraName} listener not started: {Reason}", slot.Name, message);
+            return;
+        }
+
+        SetSlotStatusDirect(slot, s => s with
+        {
+            State = AnprConnectionState.Connecting,
+            LastError = null,
+            LastErrorAtUtc = null
+        });
+
+        var handle = new ListenerHandle(generation);
+        handle.Task = Task.Run(() => RunListenerAsync(slot, endpointSettings, handle));
+        slot.Listener = handle;
+
+        _logger.LogInformation("ANPR {CameraName} listener started (generation {Generation}).", slot.Name, generation);
+    }
+
+    private async Task StopSlotListenerAsync(CameraSlot slot)
+    {
+        var handle = slot.Listener;
         if (handle is null)
             return;
 
-        _listener = null;
+        slot.Listener = null;
         handle.Cancel();
 
         try
@@ -260,9 +320,7 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         }
         catch (TimeoutException)
         {
-            // Should not happen: every await in the listener observes the token. The generation check still guarantees the
-            // stale task can no longer publish, and the token source is released once it finally ends.
-            _logger.LogWarning("ANPR listener did not stop within {Timeout}.", _options.StopTimeout);
+            _logger.LogWarning("ANPR {CameraName} listener did not stop within {Timeout}.", slot.Name, _options.StopTimeout);
             _ = handle.Task!.ContinueWith(
                 _ => handle.Dispose(),
                 CancellationToken.None,
@@ -271,27 +329,29 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         }
     }
 
-    private int BeginNewGeneration()
+    private int BeginNewGeneration(CameraSlot slot)
     {
+        int generation;
         lock (_statusSync)
         {
-            _activeGeneration = ++_generationCounter;
+            slot.ActiveGeneration = ++slot.GenerationCounter;
+            generation = slot.ActiveGeneration;
         }
 
-        lock (_duplicateSync)
+        lock (slot.DuplicateSync)
         {
-            _lastPlate = null;
-            _lastPlateSeenUtc = DateTime.MinValue;
+            slot.LastPlate = null;
+            slot.LastPlateSeenUtc = DateTime.MinValue;
         }
 
-        return _activeGeneration;
+        return generation;
     }
 
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     // ---- listener loop ------------------------------------------------------------------------------------------
 
-    private async Task RunListenerAsync(AnprCameraSettings settings, ListenerHandle handle)
+    private async Task RunListenerAsync(CameraSlot slot, AnprCameraEndpointSettings settings, ListenerHandle handle)
     {
         var token = handle.Token;
         var generation = handle.Generation;
@@ -310,7 +370,7 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
 
                 try
                 {
-                    UpdateStatus(generation, s => s with
+                    UpdateSlotStatus(slot, generation, s => s with
                     {
                         State = everConnected || attempt > 0 ? AnprConnectionState.Reconnecting : AnprConnectionState.Connecting
                     });
@@ -323,9 +383,9 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
                     connectedAtUtc = DateTime.UtcNow;
                     everConnected = true;
                     authFailures = 0;
-                    UpdateStatus(generation, s => s with { State = AnprConnectionState.Connected });
+                    UpdateSlotStatus(slot, generation, s => s with { State = AnprConnectionState.Connected });
 
-                    await ReadStreamAsync(connection, generation, token).ConfigureAwait(false);
+                    await ReadStreamAsync(slot, connection, generation, token).ConfigureAwait(false);
 
                     failure = new AnprConnectException(AnprFailureKind.StreamInterrupted, "The camera closed the event stream.");
                 }
@@ -341,7 +401,7 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
                 {
                     failure = AnprErrorSanitizer.FromException(ex, AnprSettingsValidator.TryParseEndpoint(settings.CameraApiUrl)!);
                     if (failure.Kind == AnprFailureKind.Other)
-                        await LogUnexpectedAsync(ex).ConfigureAwait(false);
+                        await LogUnexpectedAsync(slot, ex).ConfigureAwait(false);
                 }
 
                 if (token.IsCancellationRequested)
@@ -358,13 +418,13 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
                         ? failure.Message + " Automatic retries have stopped; correct the credentials and save the settings to try again."
                         : failure.Message;
 
-                    UpdateStatus(generation, s => s with
+                    UpdateSlotStatus(slot, generation, s => s with
                     {
                         State = AnprConnectionState.AuthenticationFailed,
                         LastError = message,
                         LastErrorAtUtc = now
                     });
-                    _logger.LogWarning("ANPR authentication failed ({Count}/{Max}).", authFailures, _options.MaxAuthFailures);
+                    _logger.LogWarning("ANPR {CameraName} authentication failed ({Count}/{Max}).", slot.Name, authFailures, _options.MaxAuthFailures);
 
                     if (stop)
                         break;
@@ -378,7 +438,7 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
                 if (wasConnected && now - connectedAtUtc!.Value >= _options.StableConnectionThreshold)
                     attempt = 0;
 
-                UpdateStatus(generation, s => s with
+                UpdateSlotStatus(slot, generation, s => s with
                 {
                     State = wasConnected ? AnprConnectionState.Reconnecting : AnprConnectionState.ConnectionError,
                     LastError = failure.Message,
@@ -387,7 +447,7 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
 
                 var delay = NextBackoff(attempt++);
                 _logger.LogInformation(
-                    "ANPR connection problem ({Kind}); retrying in {Delay}.", failure.Kind, delay);
+                    "ANPR {CameraName} connection problem ({Kind}); retrying in {Delay}.", slot.Name, failure.Kind, delay);
 
                 if (!await DelayAsync(delay, token).ConfigureAwait(false))
                     break;
@@ -395,8 +455,7 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         }
         catch (Exception ex)
         {
-            // Last line of defence: a listener task must never fault, or Stop/Dispose would have to deal with it.
-            await LogUnexpectedAsync(ex).ConfigureAwait(false);
+            await LogUnexpectedAsync(slot, ex).ConfigureAwait(false);
         }
         finally
         {
@@ -404,14 +463,13 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         }
     }
 
-    private async Task ReadStreamAsync(AnprStreamConnection connection, int generation, CancellationToken token)
+    private async Task ReadStreamAsync(CameraSlot slot, AnprStreamConnection connection, int generation, CancellationToken token)
     {
         var framer = connection.CreateFramer(_options);
         using var idleCts = CancellationTokenSource.CreateLinkedTokenSource(token);
 
         while (true)
         {
-            // Any complete part (event, heartbeat or picture) proves the camera is alive and restarts the idle timer.
             idleCts.CancelAfter(_options.IdleTimeout);
 
             AnprStreamPart? part;
@@ -430,13 +488,12 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
                 return;
 
             Interlocked.Increment(ref _partsReceived);
-            ProcessPart(part, generation);
+            ProcessPart(slot, part, generation);
         }
     }
 
-    private void ProcessPart(AnprStreamPart part, int generation)
+    private void ProcessPart(CameraSlot slot, AnprStreamPart part, int generation)
     {
-        // Pictures (JPEG) and oversized text are skipped by the framer without being buffered.
         if (!part.IsText || part.Body is null)
         {
             if (part.Oversized)
@@ -448,7 +505,7 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         switch (result.Kind)
         {
             case AnprParseKind.Plate:
-                HandlePlate(result, generation);
+                HandlePlate(slot, result, generation);
                 break;
             case AnprParseKind.Heartbeat:
                 Interlocked.Increment(ref _heartbeatsReceived);
@@ -457,61 +514,35 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
                 Interlocked.Increment(ref _ignoredEvents);
                 break;
             default:
-                // NoPlate, InvalidPlate, Malformed: the stream stays up; the operator simply gets no suggestion.
                 Interlocked.Increment(ref _rejectedEvents);
                 break;
         }
     }
 
-    private void HandlePlate(AnprParseResult result, int generation)
+    private void HandlePlate(CameraSlot slot, AnprParseResult result, int generation)
     {
         var plate = result.Plate!;
         var now = DateTime.UtcNow;
 
-        lock (_duplicateSync)
+        lock (slot.DuplicateSync)
         {
-            if (string.Equals(_lastPlate, plate, StringComparison.Ordinal)
-                && now - _lastPlateSeenUtc < _options.DuplicateWindow)
+            if (string.Equals(slot.LastPlate, plate, StringComparison.Ordinal)
+                && now - slot.LastPlateSeenUtc < _options.DuplicateWindow)
             {
-                // Same vehicle still in view: keep the window sliding and do not touch the UI again.
-                _lastPlateSeenUtc = now;
+                slot.LastPlateSeenUtc = now;
                 Interlocked.Increment(ref _duplicatesSuppressed);
                 return;
             }
 
-            _lastPlate = plate;
-            _lastPlateSeenUtc = now;
+            slot.LastPlate = plate;
+            slot.LastPlateSeenUtc = now;
         }
 
-        if (!UpdateStatus(generation, s => s with { LastPlate = plate, LastDetectedAtUtc = now }))
+        if (!UpdateSlotStatus(slot, generation, s => s with { LastPlate = plate, LastDetectedAtUtc = now }))
             return;
 
         Interlocked.Increment(ref _platesPublished);
         RaiseSafely(PlateDetected, new AnprPlateDetection(plate, result.RawPlate ?? plate, result.Confidence, now));
-    }
-
-    public async Task<byte[]?> TryGetOrCaptureSnapshotAsync(string? vehicleNumber, CancellationToken cancellationToken = default)
-    {
-        var settings = _appliedSettings;
-        if (settings is null)
-        {
-            var loaded = await _store.LoadAsync(cancellationToken).ConfigureAwait(false);
-            settings = loaded.Settings;
-        }
-
-        if (!settings.IsEnabled)
-            return null;
-
-        var snapshotUri = AnprHttpStreamOpener.ResolveSnapshotUri(settings);
-        if (snapshotUri is null)
-            return null;
-
-        return await AnprHttpStreamOpener.TryFetchSnapshotAsync(
-            settings,
-            snapshotUri,
-            _options.MaxSnapshotBytes,
-            _options.SnapshotFetchTimeout,
-            cancellationToken).ConfigureAwait(false);
     }
 
     private TimeSpan NextBackoff(int attempt)
@@ -542,17 +573,19 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
 
     // ---- status and events --------------------------------------------------------------------------------------
 
-    /// <summary>Applies a status change for a listener generation. Returns false (and changes nothing) if that listener is stale.</summary>
-    private bool UpdateStatus(int generation, Func<AnprServiceStatus, AnprServiceStatus> update)
+    private AnprEndpointStatus GetSlotStatus(CameraSlot slot)
+    {
+        lock (_statusSync)
+            return slot.Status;
+    }
+
+    private void UpdateStalePlateDuration(int seconds)
     {
         AnprServiceStatus? published = null;
 
         lock (_statusSync)
         {
-            if (generation != _activeGeneration)
-                return false;
-
-            var next = update(_status);
+            var next = _status with { StalePlateProtectionSeconds = seconds };
             if (next != _status)
             {
                 _status = next;
@@ -561,55 +594,103 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         }
 
         if (published is not null)
-        {
-            LogStatus(published);
             RaiseSafely(StatusChanged, published);
+    }
+
+    private bool UpdateSlotStatus(CameraSlot slot, int generation, Func<AnprEndpointStatus, AnprEndpointStatus> update)
+    {
+        AnprServiceStatus? published = null;
+        AnprEndpointStatus? logged = null;
+
+        lock (_statusSync)
+        {
+            if (generation != slot.ActiveGeneration)
+                return false;
+
+            var nextSlot = update(slot.Status);
+            if (nextSlot != slot.Status)
+            {
+                slot.Status = nextSlot;
+                logged = nextSlot;
+            }
+
+            var nextCombined = ComposeCombinedStatus(_frontSlot.Status, _backSlot.Status, _status.StalePlateProtectionSeconds);
+            if (nextCombined != _status)
+            {
+                _status = nextCombined;
+                published = nextCombined;
+            }
         }
+
+        if (logged is not null)
+            LogSlotStatus(slot, logged);
+
+        if (published is not null)
+            RaiseSafely(StatusChanged, published);
 
         return true;
     }
 
-    private void SetStatusDirect(Func<AnprServiceStatus, AnprServiceStatus> update)
+    private void SetSlotStatusDirect(CameraSlot slot, Func<AnprEndpointStatus, AnprEndpointStatus> update)
     {
         AnprServiceStatus? published = null;
+        AnprEndpointStatus? logged = null;
 
         lock (_statusSync)
         {
-            var next = update(_status);
-            if (next != _status)
+            var nextSlot = update(slot.Status);
+            if (nextSlot != slot.Status)
             {
-                _status = next;
-                published = next;
+                slot.Status = nextSlot;
+                logged = nextSlot;
+            }
+
+            var nextCombined = ComposeCombinedStatus(_frontSlot.Status, _backSlot.Status, _status.StalePlateProtectionSeconds);
+            if (nextCombined != _status)
+            {
+                _status = nextCombined;
+                published = nextCombined;
             }
         }
 
+        if (logged is not null)
+            LogSlotStatus(slot, logged);
+
         if (published is not null)
-        {
-            LogStatus(published);
             RaiseSafely(StatusChanged, published);
-        }
     }
 
-    private AnprConnectionState _lastLoggedState = AnprConnectionState.Disabled;
-    private string? _lastLoggedError;
+    private static AnprServiceStatus ComposeCombinedStatus(
+        AnprEndpointStatus front,
+        AnprEndpointStatus back,
+        int stalePlateProtectionSeconds) =>
+        new()
+        {
+            State = front.State,
+            LastPlate = front.LastPlate,
+            LastDetectedAtUtc = front.LastDetectedAtUtc,
+            LastError = front.LastError,
+            LastErrorAtUtc = front.LastErrorAtUtc,
+            StalePlateProtectionSeconds = stalePlateProtectionSeconds,
+            BackCamera = back
+        };
 
-    /// <summary>Writes state changes and new errors to the local ANPR log (not heartbeats, not individual detections).</summary>
-    private void LogStatus(AnprServiceStatus status)
+    private void LogSlotStatus(CameraSlot slot, AnprEndpointStatus status)
     {
         bool errorIsNew;
 
         lock (_statusSync)
         {
-            if (status.State == _lastLoggedState && status.LastError == _lastLoggedError)
+            if (status.State == slot.LastLoggedState && status.LastError == slot.LastLoggedError)
                 return;
 
-            errorIsNew = !string.IsNullOrWhiteSpace(status.LastError) && status.LastError != _lastLoggedError;
-            _lastLoggedState = status.State;
-            _lastLoggedError = status.LastError;
+            errorIsNew = !string.IsNullOrWhiteSpace(status.LastError) && status.LastError != slot.LastLoggedError;
+            slot.LastLoggedState = status.State;
+            slot.LastLoggedError = status.LastError;
         }
 
-        // The error text stays in the status after a reconnect (the screen shows the last error); log it only once.
-        _eventLog.Info(errorIsNew ? $"State: {status.State} - {status.LastError}" : $"State: {status.State}");
+        var prefix = slot.IsFront ? "State" : "Back Camera State";
+        _eventLog.Info(errorIsNew ? $"{prefix}: {status.State} - {status.LastError}" : $"{prefix}: {status.State}");
     }
 
     private void RaiseSafely<T>(EventHandler<T>? handler, T args)
@@ -617,7 +698,6 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         if (handler is null)
             return;
 
-        // One misbehaving subscriber must not break the listener or other subscribers.
         foreach (var subscriber in handler.GetInvocationList().Cast<EventHandler<T>>())
         {
             try
@@ -631,17 +711,16 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
         }
     }
 
-    private Task LogUnexpectedAsync(Exception exception)
+    private Task LogUnexpectedAsync(CameraSlot slot, Exception exception)
     {
-        _logger.LogError(exception, "Unexpected ANPR service error.");
+        _logger.LogError(exception, "Unexpected ANPR {CameraName} service error.", slot.Name);
 
-        var password = _redactPassword;
+        var password = slot.RedactPassword;
         var message = exception.Message;
         if (!string.IsNullOrEmpty(password))
             message = message.Replace(password, "***", StringComparison.Ordinal);
 
-        // Local log file only: the ANPR service has no database dependency, not even for error reporting.
-        _eventLog.Error($"Unexpected error in the ANPR listener: {exception.GetType().Name}: {message}");
+        _eventLog.Error($"Unexpected error in the ANPR {slot.Name} listener: {exception.GetType().Name}: {message}");
         return Task.CompletedTask;
     }
 
@@ -659,8 +738,11 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
                 return;
 
             _disposed = true;
-            await StopListenerAsync().ConfigureAwait(false);
-            BeginNewGeneration();
+            await Task.WhenAll(
+                StopSlotListenerAsync(_frontSlot),
+                StopSlotListenerAsync(_backSlot)).ConfigureAwait(false);
+            BeginNewGeneration(_frontSlot);
+            BeginNewGeneration(_backSlot);
         }
         finally
         {
@@ -670,8 +752,31 @@ public sealed class AnprCameraService : IAnprCameraService, IAnprSnapshotProvide
 
     public void Dispose()
     {
-        // The service provider disposes singletons synchronously. Stopping only awaits a cancelled task, so this is short.
         Task.Run(() => DisposeAsync().AsTask()).GetAwaiter().GetResult();
+    }
+
+    private sealed class CameraSlot
+    {
+        public CameraSlot(string name, bool isFront)
+        {
+            Name = name;
+            IsFront = isFront;
+        }
+
+        public string Name { get; }
+        public bool IsFront { get; }
+        public object DuplicateSync { get; } = new();
+
+        public ListenerHandle? Listener { get; set; }
+        public AnprCameraEndpointSettings? AppliedSettings { get; set; }
+        public AnprEndpointStatus Status { get; set; } = AnprEndpointStatus.Initial;
+        public int ActiveGeneration { get; set; }
+        public int GenerationCounter { get; set; }
+        public string? LastPlate { get; set; }
+        public DateTime LastPlateSeenUtc { get; set; }
+        public volatile string? RedactPassword;
+        public AnprConnectionState LastLoggedState { get; set; } = AnprConnectionState.Disabled;
+        public string? LastLoggedError { get; set; }
     }
 
     private sealed class ListenerHandle : IDisposable

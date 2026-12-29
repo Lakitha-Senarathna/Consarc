@@ -51,6 +51,9 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
 
         SaveCommand = new AsyncRelayCommand(SaveAsync, () => !IsBusy);
         TestCommand = new AsyncRelayCommand(TestAsync, () => !IsBusy);
+        TestBackCommand = new AsyncRelayCommand(TestBackAsync, () => !IsBusy);
+
+        BackCamera = new AnprSecondaryCameraSettingsViewModel();
 
         _statusChangedHandler = (_, status) => PostToUi(() => ApplyStatus(status));
         _camera.StatusChanged += _statusChangedHandler;
@@ -60,8 +63,11 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
 
     public Array AuthenticationModes => Enum.GetValues(typeof(AnprAuthenticationMode));
 
+    public AnprSecondaryCameraSettingsViewModel BackCamera { get; }
+
     public AsyncRelayCommand SaveCommand { get; }
     public AsyncRelayCommand TestCommand { get; }
+    public AsyncRelayCommand TestBackCommand { get; }
 
     /// <summary>Raised after a save so the view can empty the password box (the value is never kept in the UI).</summary>
     public event Action? PasswordClearRequested;
@@ -180,6 +186,7 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
             {
                 SaveCommand.RaiseCanExecuteChanged();
                 TestCommand.RaiseCanExecuteChanged();
+                TestBackCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -206,6 +213,7 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
             AuthenticationMode = config.AuthenticationMode;
             StalePlateProtectionSecondsText = config.StalePlateProtectionSeconds.ToString(CultureInfo.InvariantCulture);
             HasStoredPassword = config.HasStoredPassword;
+            BackCamera.LoadFrom(config.BackCamera);
 
             if (!string.IsNullOrWhiteSpace(config.Problem))
                 ShowMessage(config.Problem, "Error");
@@ -233,7 +241,8 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
         // Not a whole number: -1 is rejected with the same friendly range message as any other out-of-range value.
         StalePlateProtectionSeconds = int.TryParse(StalePlateProtectionSecondsText?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
             ? seconds
-            : -1
+            : -1,
+        BackCamera = BackCamera.BuildRequest()
     };
 
     private async Task SaveAsync(CancellationToken cancellationToken)
@@ -255,10 +264,12 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
 
             _newPassword = null;
             PasswordClearRequested?.Invoke();
+            BackCamera.ClearNewPassword();
 
-            var text = IsEnabled
-                ? "ANPR camera settings saved. The service is connecting in the background."
-                : "ANPR camera settings saved. The ANPR service is disabled; manual vehicle entry is unaffected.";
+            var anyEnabled = IsEnabled || BackCamera.IsEnabled;
+            var text = anyEnabled
+                ? "ANPR camera settings saved. Enabled cameras are connecting in the background."
+                : "ANPR camera settings saved. All ANPR cameras are disabled; manual vehicle entry is unaffected.";
             if (result.Warnings.Count > 0)
                 text += " " + string.Join(" ", result.Warnings);
 
@@ -315,9 +326,60 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
         }
     }
 
+    private async Task TestBackAsync(CancellationToken cancellationToken)
+    {
+        if (IsBusy)
+            return;
+
+        try
+        {
+            IsBusy = true;
+            ShowMessage("Testing Back Camera connection...", "Info");
+
+            var result = await _service.TestBackConnectionAsync(BuildRequest(), cancellationToken);
+            if (!result.IsSuccess || result.Value is null)
+            {
+                ShowMessage(result.Error ?? "The Back Camera connection test failed.", "Error");
+                return;
+            }
+
+            ShowMessage("Back Camera: " + result.Value.Message, result.Value.IsSuccess ? "Success" : "Error");
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _eventLog.Error("ANPR Back Camera connection test failed" + " (" + nameof(TestBackAsync) + ")", ex);
+            ShowMessage("The Back Camera connection test failed unexpectedly. The error was logged.", "Error");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     private void ApplyStatus(AnprServiceStatus status)
     {
-        StatusText = status.State switch
+        (StatusText, StatusKind, LastDetectedPlateText, LastDetectedAtText, LastErrorText) =
+            FormatEndpointStatus(
+                status.State,
+                status.LastPlate,
+                status.LastDetectedAtUtc,
+                status.LastError,
+                status.LastErrorAtUtc);
+
+        BackCamera.ApplyStatus(status.BackCamera);
+    }
+
+    internal static (string StatusText, string StatusKind, string LastPlate, string LastDetectedAt, string LastError) FormatEndpointStatus(
+        AnprConnectionState state,
+        string? lastPlate,
+        DateTime? lastDetectedAtUtc,
+        string? lastError,
+        DateTime? lastErrorAtUtc)
+    {
+        var statusText = state switch
         {
             AnprConnectionState.Disabled => "Disabled",
             AnprConnectionState.Connecting => "Connecting",
@@ -325,10 +387,10 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
             AnprConnectionState.Reconnecting => "Reconnecting",
             AnprConnectionState.AuthenticationFailed => "Authentication Failed",
             AnprConnectionState.ConnectionError => "Connection Error",
-            _ => status.State.ToString()
+            _ => state.ToString()
         };
 
-        StatusKind = status.State switch
+        var statusKind = state switch
         {
             AnprConnectionState.Connected => "Ok",
             AnprConnectionState.Connecting or AnprConnectionState.Reconnecting => "Warning",
@@ -336,16 +398,18 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
             _ => "Idle"
         };
 
-        LastDetectedPlateText = string.IsNullOrWhiteSpace(status.LastPlate) ? "-" : status.LastPlate!;
-        LastDetectedAtText = status.LastDetectedAtUtc is { } detectedAt
+        var plateText = string.IsNullOrWhiteSpace(lastPlate) ? "-" : lastPlate!;
+        var detectedText = lastDetectedAtUtc is { } detectedAt
             ? detectedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
             : "-";
 
-        LastErrorText = string.IsNullOrWhiteSpace(status.LastError)
+        var errorText = string.IsNullOrWhiteSpace(lastError)
             ? "-"
-            : status.LastErrorAtUtc is { } errorAt
-                ? $"{errorAt.ToLocalTime():HH:mm:ss}  {status.LastError}"
-                : status.LastError!;
+            : lastErrorAtUtc is { } errorAt
+                ? $"{errorAt.ToLocalTime():HH:mm:ss}  {lastError}"
+                : lastError!;
+
+        return (statusText, statusKind, plateText, detectedText, errorText);
     }
 
     private void ShowMessage(string text, string kind)
@@ -375,6 +439,158 @@ public sealed class AnprCameraSettingsViewModel : ViewModelBase
         _camera.StatusChanged -= _statusChangedHandler;
         SaveCommand.Cancel();
         TestCommand.Cancel();
+        TestBackCommand.Cancel();
+        _newPassword = null;
+        BackCamera.Dispose();
+        base.Dispose();
+    }
+}
+
+/// <summary>Independent UI state for Camera 2 (Back ANPR camera) inside <see cref="AnprCameraSettingsViewModel"/>.</summary>
+public sealed class AnprSecondaryCameraSettingsViewModel : ViewModelBase
+{
+    private bool _isEnabled;
+    private string _cameraApiUrl = string.Empty;
+    private string _snapshotUrl = string.Empty;
+    private string _username = string.Empty;
+    private AnprAuthenticationMode _authenticationMode = AnprAuthenticationMode.Digest;
+    private string? _newPassword;
+    private bool _hasStoredPassword;
+
+    private string _statusText = "Disabled";
+    private string _statusKind = "Idle";
+    private string _lastDetectedPlateText = "-";
+    private string _lastDetectedAtText = "-";
+    private string _lastErrorText = "-";
+
+    public event Action? PasswordClearRequested;
+
+    public bool IsEnabled
+    {
+        get => _isEnabled;
+        set => SetProperty(ref _isEnabled, value);
+    }
+
+    public string CameraApiUrl
+    {
+        get => _cameraApiUrl;
+        set => SetProperty(ref _cameraApiUrl, value ?? string.Empty);
+    }
+
+    public string SnapshotUrl
+    {
+        get => _snapshotUrl;
+        set => SetProperty(ref _snapshotUrl, value ?? string.Empty);
+    }
+
+    public string Username
+    {
+        get => _username;
+        set => SetProperty(ref _username, value ?? string.Empty);
+    }
+
+    public AnprAuthenticationMode AuthenticationMode
+    {
+        get => _authenticationMode;
+        set => SetProperty(ref _authenticationMode, value);
+    }
+
+    public bool HasStoredPassword
+    {
+        get => _hasStoredPassword;
+        private set
+        {
+            if (SetProperty(ref _hasStoredPassword, value))
+                OnPropertyChanged(nameof(PasswordHint));
+        }
+    }
+
+    public string PasswordHint => HasStoredPassword
+        ? "A password is saved. Leave blank to keep it, or type a new one."
+        : "Enter the camera password.";
+
+    public string StatusText
+    {
+        get => _statusText;
+        private set => SetProperty(ref _statusText, value);
+    }
+
+    public string StatusKind
+    {
+        get => _statusKind;
+        private set => SetProperty(ref _statusKind, value);
+    }
+
+    public string LastDetectedPlateText
+    {
+        get => _lastDetectedPlateText;
+        private set => SetProperty(ref _lastDetectedPlateText, value);
+    }
+
+    public string LastDetectedAtText
+    {
+        get => _lastDetectedAtText;
+        private set => SetProperty(ref _lastDetectedAtText, value);
+    }
+
+    public string LastErrorText
+    {
+        get => _lastErrorText;
+        private set => SetProperty(ref _lastErrorText, value);
+    }
+
+    public void SetNewPassword(string? password) => _newPassword = password;
+
+    public void ClearNewPassword()
+    {
+        _newPassword = null;
+        PasswordClearRequested?.Invoke();
+    }
+
+    public void LoadFrom(AnprEndpointConfigurationDto? dto)
+    {
+        if (dto is null)
+        {
+            IsEnabled = false;
+            CameraApiUrl = string.Empty;
+            SnapshotUrl = string.Empty;
+            Username = string.Empty;
+            AuthenticationMode = AnprAuthenticationMode.Digest;
+            HasStoredPassword = false;
+            return;
+        }
+
+        IsEnabled = dto.IsEnabled;
+        CameraApiUrl = dto.CameraApiUrl;
+        SnapshotUrl = dto.SnapshotUrl;
+        Username = dto.Username;
+        AuthenticationMode = dto.AuthenticationMode;
+        HasStoredPassword = dto.HasStoredPassword;
+    }
+
+    public AnprEndpointConfigurationRequest BuildRequest() => new()
+    {
+        IsEnabled = IsEnabled,
+        CameraApiUrl = CameraApiUrl,
+        SnapshotUrl = SnapshotUrl,
+        Username = Username,
+        NewPassword = _newPassword,
+        AuthenticationMode = AuthenticationMode
+    };
+
+    public void ApplyStatus(AnprEndpointStatus status)
+    {
+        (StatusText, StatusKind, LastDetectedPlateText, LastDetectedAtText, LastErrorText) =
+            AnprCameraSettingsViewModel.FormatEndpointStatus(
+                status.State,
+                status.LastPlate,
+                status.LastDetectedAtUtc,
+                status.LastError,
+                status.LastErrorAtUtc);
+    }
+
+    public override void Dispose()
+    {
         _newPassword = null;
         base.Dispose();
     }

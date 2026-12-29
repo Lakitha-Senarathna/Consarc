@@ -61,8 +61,18 @@ public sealed class AnprStreamConnection : IDisposable
 /// </summary>
 public static class AnprHttpStreamOpener
 {
-    public static async Task<AnprStreamConnection> OpenAsync(
+    public static Task<AnprStreamConnection> OpenAsync(
         AnprCameraSettings settings,
+        AnprServiceOptions options,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return OpenAsync(settings.FrontEndpoint, options, timeout, cancellationToken);
+    }
+
+    public static async Task<AnprStreamConnection> OpenAsync(
+        AnprCameraEndpointSettings settings,
         AnprServiceOptions options,
         TimeSpan timeout,
         CancellationToken cancellationToken)
@@ -142,7 +152,7 @@ public static class AnprHttpStreamOpener
         }
     }
 
-    private static CredentialCache BuildCredentials(AnprCameraSettings settings, Uri endpoint)
+    private static CredentialCache BuildCredentials(AnprCameraEndpointSettings settings, Uri endpoint)
     {
         // Only the exact scheme the operator selected is offered. A camera that only offers a weaker scheme gets a 401
         // instead of a silent downgrade that would put the password on the wire in clear text.
@@ -188,6 +198,12 @@ public static class AnprHttpStreamOpener
     public static Uri? ResolveSnapshotUri(AnprCameraSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        return ResolveSnapshotUri(settings.FrontEndpoint);
+    }
+
+    public static Uri? ResolveSnapshotUri(AnprCameraEndpointSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
 
         var explicitUri = AnprSettingsValidator.TryParseEndpoint(settings.SnapshotUrl);
         if (explicitUri is not null)
@@ -205,8 +221,19 @@ public static class AnprHttpStreamOpener
     /// Performs a single bounded HTTP GET to fetch a camera snapshot JPEG/PNG. Returns null on any HTTP, network, or
     /// size failure so weighing save is never interrupted.
     /// </summary>
-    public static async Task<byte[]?> TryFetchSnapshotAsync(
+    public static Task<byte[]?> TryFetchSnapshotAsync(
         AnprCameraSettings settings,
+        Uri snapshotUri,
+        int maxSnapshotBytes,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return TryFetchSnapshotAsync(settings.FrontEndpoint, snapshotUri, maxSnapshotBytes, timeout, cancellationToken);
+    }
+
+    public static async Task<byte[]?> TryFetchSnapshotAsync(
+        AnprCameraEndpointSettings settings,
         Uri snapshotUri,
         int maxSnapshotBytes,
         TimeSpan timeout,
