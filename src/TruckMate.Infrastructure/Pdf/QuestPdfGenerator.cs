@@ -37,8 +37,8 @@ public sealed class QuestPdfGenerator : IPdfGenerator
                     page.MarginHorizontal(22);
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Arial"));
 
-                    page.Background().Element(ComposeOriginalCopyWatermark);
                     page.Content().Element(c => ComposeFirstWeightTicket(c, model, hasImages));
+                    page.Footer().PaddingTop(4).Element(ComposeTicketFooter);
                 });
             }).GeneratePdf();
         }, cancellationToken);
@@ -62,8 +62,8 @@ public sealed class QuestPdfGenerator : IPdfGenerator
                     page.MarginHorizontal(22);
                     page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Arial"));
 
-                    page.Background().Element(ComposeOriginalCopyWatermark);
                     page.Content().Element(c => ComposeFinalWeightTicket(c, model, hasImages));
+                    page.Footer().PaddingTop(4).Element(ComposeTicketFooter);
                 });
             }).GeneratePdf();
         }, cancellationToken);
@@ -131,9 +131,6 @@ public sealed class QuestPdfGenerator : IPdfGenerator
 
             if (hasImages)
                 column.Item().PaddingTop(4).Element(c => ComposeCompactTicketImages(c, model.SnapshotPaths));
-
-            column.Item().ExtendVertical();
-            column.Item().PaddingTop(2).Element(ComposeTicketFooter);
         });
     }
 
@@ -177,27 +174,12 @@ public sealed class QuestPdfGenerator : IPdfGenerator
 
             if (hasImages)
                 column.Item().PaddingTop(4).Element(c => ComposeCompactTicketImages(c, model.SnapshotPaths));
-
-            column.Item().ExtendVertical();
-            column.Item().PaddingTop(2).Element(ComposeTicketFooter);
         });
     }
 
     // =========================================================
     // SHARED TICKET HELPERS
     // =========================================================
-
-    private static void ComposeOriginalCopyWatermark(IContainer container)
-    {
-        container
-            .AlignCenter()
-            .AlignMiddle()
-            .Rotate(-22)
-            .Text("ORIGINAL COPY")
-            .FontSize(34)
-            .Bold()
-            .FontColor("#E5E7EB");
-    }
 
     private static void ComposeTicketHeader(
         IContainer container,
