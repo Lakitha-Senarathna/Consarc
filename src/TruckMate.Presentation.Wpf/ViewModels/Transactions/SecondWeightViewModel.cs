@@ -500,7 +500,7 @@ public sealed partial class SecondWeightViewModel : ViewModelBase, IDisposable
         AppendRemarks = string.Empty;
         ManualWeight = null;
         IsManualEntry = false;
-        PrintFinalTicket = false;
+        PrintFinalTicket = true;
         CaptureSnapshots = true;
         LoadGatePassDetails(dto);
         SaveStatusMessage = string.Empty;
