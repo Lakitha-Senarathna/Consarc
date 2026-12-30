@@ -59,8 +59,7 @@ public sealed partial class FirstWeightViewModel : ViewModelBase, IDisposable
     private bool _isWeightStable;
     private string _indicatorHealthStatus = TruckMate.Domain.Enums.IndicatorHealthStatus.Offline.ToString();
     private TicketPrintMode _printMode = TicketPrintMode.Split;
-    // Consarc prints on demand (Manual Print / Reprint), never automatically after a weight.
-    private bool _autoPrintFirstWeight = false;
+    private bool _autoPrintFirstWeight = true;
 
     private bool _isSupplierDropDownOpen;
     private bool _isMaterialDropDownOpen;

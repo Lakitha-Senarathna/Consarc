@@ -51,8 +51,7 @@ public sealed partial class SecondWeightViewModel : ViewModelBase, IDisposable
     private string? _appendRemarks;
     private decimal? _manualWeight;
     private bool _isManualEntry;
-    // Consarc prints on demand (Manual Print / Reprint), never automatically after a weight.
-    private bool _printFinalTicket = false;
+    private bool _printFinalTicket = true;
     private bool _captureSnapshots = true;
     private bool _isBusy;
     private bool _isSaving;
