@@ -100,8 +100,15 @@ internal sealed class AnprServiceHarness : IAsyncDisposable
         string password = "secret",
         bool enabled = true,
         AnprAuthenticationMode mode = AnprAuthenticationMode.Digest,
-        string user = "admin") =>
-        new(enabled, server.Url.ToString(), user, password, mode);
+        string user = "admin",
+        string? snapshotUrl = null) =>
+        new(
+            enabled,
+            server.Url.ToString(),
+            user,
+            password,
+            mode,
+            snapshotUrl: snapshotUrl ?? $"http://127.0.0.1:{server.Port}/ISAPI/Streaming/channels/101/picture");
 
     public static async Task<bool> EventuallyAsync(Func<bool> condition, int timeoutMs = 5000)
     {

@@ -54,7 +54,7 @@ public sealed class StalePlateDurationUiTests
     private static InMemoryAnprStore StoreWithCamera() => new()
     {
         Stored = new AnprSettingsLoadResult(
-            new AnprCameraSettings(true, Url, "admin", "stored-secret", AnprAuthenticationMode.Digest, 120), null)
+            new AnprCameraSettings(true, Url, "admin", "stored-secret", AnprAuthenticationMode.Digest, 120, snapshotUrl: "http://192.168.1.100/ISAPI/Streaming/channels/101/picture"), null)
     };
 
     private static TimeSpan CoordinatorWindowOf(OperationPageViewModel viewModel)
@@ -327,7 +327,7 @@ public sealed class StalePlateDurationUiTests
         var store = new InMemoryAnprStore
         {
             Stored = new AnprSettingsLoadResult(
-                new AnprCameraSettings(true, server.Url.ToString(), "admin", "secret", AnprAuthenticationMode.Digest, 120), null)
+                new AnprCameraSettings(true, server.Url.ToString(), "admin", "secret", AnprAuthenticationMode.Digest, 120, snapshotUrl: $"http://127.0.0.1:{server.Port}/ISAPI/Streaming/channels/101/picture"), null)
         };
         await using var service = new AnprCameraService(store, new AnprServiceOptions
         {

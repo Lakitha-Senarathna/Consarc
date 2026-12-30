@@ -35,9 +35,15 @@ public sealed class AnprSettingsPanelTests
         public AnprCameraSettingsPanel Panel { get; }
         public PasswordBox PasswordBox { get; }
 
-        public void Fill(string url = Url, string user = "admin", string password = "Sup3r-Secret", bool enabled = true)
+        public void Fill(
+            string url = Url,
+            string user = "admin",
+            string password = "Sup3r-Secret",
+            bool enabled = true,
+            string snapshotUrl = "http://192.168.1.100/ISAPI/Streaming/channels/101/picture")
         {
             ViewModel.CameraApiUrl = url;
+            ViewModel.SnapshotUrl = snapshotUrl;
             ViewModel.Username = user;
             ViewModel.IsEnabled = enabled;
             PasswordBox.Password = password; // raises PasswordChanged, which the panel forwards to the view model
@@ -119,7 +125,7 @@ public sealed class AnprSettingsPanelTests
     public Task Save_WithBlankPassword_KeepsTheStoredOne() => WpfTestHost.RunAsync(async () =>
     {
         using var tab = new Tab();
-        tab.Store.Stored = new(new AnprCameraSettings(true, Url, "admin", "keep-me", AnprAuthenticationMode.Digest), null);
+        tab.Store.Stored = new(new AnprCameraSettings(true, Url, "admin", "keep-me", AnprAuthenticationMode.Digest, snapshotUrl: "http://192.168.1.100/ISAPI/Streaming/channels/101/picture"), null);
         await tab.ViewModel.LoadAsync();
 
         tab.ViewModel.Username = "operator";
@@ -270,6 +276,7 @@ public sealed class AnprSettingsPanelTests
         using var vm = new AnprCameraSettingsViewModel(service, tab.Camera, new FakeAnprEventLog())
         {
             CameraApiUrl = Url,
+            SnapshotUrl = "http://192.168.1.100/ISAPI/Streaming/channels/101/picture",
             Username = "admin",
             IsEnabled = true
         };

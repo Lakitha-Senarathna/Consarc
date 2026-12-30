@@ -24,8 +24,8 @@ public static class AnprSettingsValidator
 
     /// <summary>
     /// Validates the settings. When <paramref name="requireComplete"/> is true (enabling, or testing a connection)
-    /// URL, user name and password are all required; otherwise only values that were entered are checked, so a
-    /// half-finished configuration can be saved while the service stays disabled.
+    /// Camera API URL, Snapshot URL, user name and password are all required; otherwise only values that were entered
+    /// are checked, so a half-finished configuration can be saved while the service stays disabled.
     /// </summary>
     public static AnprValidationResult Validate(AnprCameraSettings settings, bool requireComplete)
     {
@@ -72,7 +72,7 @@ public static class AnprSettingsValidator
         List<string> warnings)
     {
         ValidateUrl(endpoint, requireComplete, prefix, errors, warnings);
-        ValidateSnapshotUrl(endpoint, prefix, errors);
+        ValidateSnapshotUrl(endpoint, requireComplete, prefix, errors);
         ValidateCredentials(endpoint, requireComplete, prefix, errors);
     }
 
@@ -147,11 +147,15 @@ public static class AnprSettingsValidator
             warnings.Add(prefix + "Basic authentication over http:// sends the password unencrypted on the network. Prefer Digest or https://.");
     }
 
-    private static void ValidateSnapshotUrl(AnprCameraEndpointSettings settings, string prefix, List<string> errors)
+    private static void ValidateSnapshotUrl(AnprCameraEndpointSettings settings, bool requireComplete, string prefix, List<string> errors)
     {
         var url = settings.SnapshotUrl;
         if (string.IsNullOrWhiteSpace(url))
+        {
+            if (requireComplete)
+                errors.Add(prefix + "Snapshot URL is required.");
             return;
+        }
 
         if (url.Length > MaxUrlLength)
         {

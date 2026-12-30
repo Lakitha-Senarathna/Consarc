@@ -87,8 +87,9 @@ public sealed class AnprConfigurationServiceTests
         string url = Url,
         string user = "admin",
         string? password = "secret",
-        AnprAuthenticationMode mode = AnprAuthenticationMode.Digest) =>
-        new() { IsEnabled = enabled, CameraApiUrl = url, Username = user, NewPassword = password, AuthenticationMode = mode };
+        AnprAuthenticationMode mode = AnprAuthenticationMode.Digest,
+        string snapshotUrl = "http://192.168.1.100/ISAPI/Streaming/channels/101/picture") =>
+        new() { IsEnabled = enabled, CameraApiUrl = url, SnapshotUrl = snapshotUrl, Username = user, NewPassword = password, AuthenticationMode = mode };
 
     [Fact]
     public async Task Save_PersistsFirst_ThenAppliesOnce()

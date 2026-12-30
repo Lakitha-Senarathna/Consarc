@@ -173,6 +173,7 @@ public sealed class AnprIndependenceTests : IDisposable
         {
             IsEnabled = enabled,
             CameraApiUrl = server.Url.ToString(),
+            SnapshotUrl = $"http://127.0.0.1:{server.Port}/ISAPI/Streaming/channels/101/picture",
             Username = "admin",
             NewPassword = "secret",
             AuthenticationMode = AnprAuthenticationMode.Digest

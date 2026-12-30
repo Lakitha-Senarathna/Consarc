@@ -27,6 +27,7 @@ public sealed class DualAnprCameraUiTests
 
         vm.IsEnabled = true;
         vm.CameraApiUrl = "http://192.168.1.100/ISAPI/Event/notification/alertStream";
+        vm.SnapshotUrl = "http://192.168.1.100/ISAPI/Streaming/channels/101/picture";
         vm.Username = "frontadmin";
         frontBox.Password = "Front-Secret";
 

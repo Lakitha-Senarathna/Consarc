@@ -335,7 +335,7 @@ public sealed class AnprStalePlateDurationTests
 
         var saved = await service.SaveAsync(new AnprConfigurationRequest
         {
-            IsEnabled = true, CameraApiUrl = Url, Username = "admin", NewPassword = null, StalePlateProtectionSeconds = 45
+            IsEnabled = true, CameraApiUrl = Url, SnapshotUrl = "http://192.168.1.100/ISAPI/Streaming/channels/101/picture", Username = "admin", NewPassword = null, StalePlateProtectionSeconds = 45
         });
 
         saved.IsSuccess.Should().BeTrue(saved.Error);
@@ -370,7 +370,13 @@ public sealed class AnprStalePlateDurationTests
         user.Setup(u => u.GetCurrentUser()).Returns(new CurrentUser { UserId = 1, Username = "u", RoleId = AccessPolicy.SuperAdminRoleId, IsAuthenticated = true });
         var guarded = new AnprConfigurationService(failing, camera, user.Object, new NullLog());
 
-        var saved = await guarded.SaveAsync(new AnprConfigurationRequest { IsEnabled = true, CameraApiUrl = Url, Username = "admin" });
+        var saved = await guarded.SaveAsync(new AnprConfigurationRequest
+        {
+            IsEnabled = true,
+            CameraApiUrl = Url,
+            SnapshotUrl = "http://192.168.1.100/ISAPI/Streaming/channels/101/picture",
+            Username = "admin"
+        });
 
         saved.IsSuccess.Should().BeFalse();
         saved.Error.Should().Contain("Anpr:OperatorGroup");
@@ -390,5 +396,5 @@ public sealed class AnprStalePlateDurationTests
     }
 
     private static AnprCameraSettings Settings(int seconds) =>
-        new(true, Url, "admin", "secret", AnprAuthenticationMode.Digest, seconds);
+        new(true, Url, "admin", "secret", AnprAuthenticationMode.Digest, seconds, snapshotUrl: "http://192.168.1.100/ISAPI/Streaming/channels/101/picture");
 }

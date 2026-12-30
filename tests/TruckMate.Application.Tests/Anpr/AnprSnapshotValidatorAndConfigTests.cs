@@ -86,6 +86,19 @@ public sealed class AnprSnapshotValidatorAndConfigTests
             snapshotUrl: "http://admin:secret@192.168.1.100/pic.jpg");
 
         AnprSettingsValidator.Validate(withCredentials, requireComplete: true).IsValid.Should().BeFalse();
+
+        var missingSnapshotUrl = new AnprCameraSettings(
+            true,
+            "http://192.168.1.100/ISAPI/Event/notification/alertStream",
+            "admin",
+            "secret",
+            AnprAuthenticationMode.Digest,
+            snapshotUrl: "");
+
+        var missingResult = AnprSettingsValidator.Validate(missingSnapshotUrl, requireComplete: true);
+        missingResult.IsValid.Should().BeFalse();
+        missingResult.ErrorText.Should().Contain("Snapshot URL is required");
+        AnprSettingsValidator.Validate(missingSnapshotUrl.WithEnabled(false), requireComplete: false).IsValid.Should().BeTrue();
     }
 
     [Fact]
@@ -188,6 +201,7 @@ public sealed class AnprSnapshotValidatorAndConfigTests
         {
             IsEnabled = true,
             CameraApiUrl = "http://192.168.1.100/ISAPI/Event/notification/alertStream",
+            SnapshotUrl = "http://192.168.1.100/snap1.jpg",
             Username = "frontuser",
             NewPassword = null,
             AuthenticationMode = AnprAuthenticationMode.Digest,
@@ -219,6 +233,7 @@ public sealed class AnprSnapshotValidatorAndConfigTests
             {
                 IsEnabled = true,
                 CameraApiUrl = "http://192.168.1.101/ISAPI/Event/notification/alertStream",
+                SnapshotUrl = "http://192.168.1.101/snap2.jpg",
                 Username = "backuser",
                 NewPassword = null,
                 AuthenticationMode = AnprAuthenticationMode.Basic

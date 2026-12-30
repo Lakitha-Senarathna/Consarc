@@ -6,14 +6,16 @@ namespace TruckMate.Application.Tests.Anpr;
 public sealed class AnprSettingsValidatorTests
 {
     private const string GoodUrl = "http://192.168.1.100/ISAPI/Event/notification/alertStream";
+    private const string GoodSnapshotUrl = "http://192.168.1.100/ISAPI/Streaming/channels/101/picture";
 
     private static AnprCameraSettings Settings(
         string url = GoodUrl,
         string user = "admin",
         string? password = "secret",
         bool enabled = true,
-        AnprAuthenticationMode mode = AnprAuthenticationMode.Digest) =>
-        new(enabled, url, user, password, mode);
+        AnprAuthenticationMode mode = AnprAuthenticationMode.Digest,
+        string snapshotUrl = GoodSnapshotUrl) =>
+        new(enabled, url, user, password, mode, snapshotUrl: snapshotUrl);
 
     [Fact]
     public void CompleteHttpSettings_AreValid()
@@ -40,6 +42,17 @@ public sealed class AnprSettingsValidatorTests
 
         result.IsValid.Should().BeFalse();
         result.ErrorText.Should().Contain("Camera API URL is required");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void MissingSnapshotUrl_IsRejected_WhenEnabling(string snapshotUrl)
+    {
+        var result = AnprSettingsValidator.Validate(Settings(snapshotUrl: snapshotUrl), requireComplete: true);
+
+        result.IsValid.Should().BeFalse();
+        result.ErrorText.Should().Contain("Snapshot URL is required");
     }
 
     [Theory]

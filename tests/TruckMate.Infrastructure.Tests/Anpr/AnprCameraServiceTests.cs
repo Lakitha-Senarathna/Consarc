@@ -222,7 +222,7 @@ public sealed class AnprCameraServiceTests
     {
         await using var server = FakeCameraServer.Start(); // no authentication: any password connects, so each apply is a real restart
         await using var harness = new AnprServiceHarness();
-        await harness.Service.ApplyConfigurationAsync(new AnprCameraSettings(true, server.Url.ToString(), "admin", "pw-0", AnprAuthenticationMode.Digest));
+        await harness.Service.ApplyConfigurationAsync(new AnprCameraSettings(true, server.Url.ToString(), "admin", "pw-0", AnprAuthenticationMode.Digest, snapshotUrl: $"http://127.0.0.1:{server.Port}/snap.jpg"));
         (await harness.WaitForStateAsync(AnprConnectionState.Connected)).Should().BeTrue();
 
         var maxListeners = 0;
@@ -237,7 +237,7 @@ public sealed class AnprCameraServiceTests
         });
 
         await Task.WhenAll(Enumerable.Range(1, 8).Select(i => harness.Service.ApplyConfigurationAsync(
-            new AnprCameraSettings(true, server.Url.ToString(), "admin", $"pw-{i}", AnprAuthenticationMode.Digest))));
+            new AnprCameraSettings(true, server.Url.ToString(), "admin", $"pw-{i}", AnprAuthenticationMode.Digest, snapshotUrl: $"http://127.0.0.1:{server.Port}/snap.jpg"))));
         (await harness.WaitForStateAsync(AnprConnectionState.Connected)).Should().BeTrue();
         (await server.WaitForActiveStreamsAsync(1)).Should().BeTrue();
 
@@ -423,7 +423,7 @@ public sealed class AnprCameraServiceTests
             port = probe.Port;
 
         await using var harness = new AnprServiceHarness();
-        var config = new AnprCameraSettings(true, $"http://127.0.0.1:{port}/ISAPI/Event/notification/alertStream", "admin", "secret", AnprAuthenticationMode.Digest);
+        var config = new AnprCameraSettings(true, $"http://127.0.0.1:{port}/ISAPI/Event/notification/alertStream", "admin", "secret", AnprAuthenticationMode.Digest, snapshotUrl: $"http://127.0.0.1:{port}/ISAPI/Streaming/channels/101/picture");
 
         await harness.Service.ApplyConfigurationAsync(config);
 
@@ -510,7 +510,7 @@ public sealed class AnprCameraServiceTests
     {
         await using var server = FakeCameraServer.Start();
         await using var harness = new AnprServiceHarness();
-        var config = new AnprCameraSettings(true, $"http://127.0.0.1:{server.Port}/wrong/path", "admin", "secret", AnprAuthenticationMode.Digest);
+        var config = new AnprCameraSettings(true, $"http://127.0.0.1:{server.Port}/wrong/path", "admin", "secret", AnprAuthenticationMode.Digest, snapshotUrl: $"http://127.0.0.1:{server.Port}/ISAPI/Streaming/channels/101/picture");
 
         await harness.Service.ApplyConfigurationAsync(config);
 
@@ -687,7 +687,7 @@ public sealed class AnprCameraServiceTests
         await using var harness = new AnprServiceHarness();
 
         var result = await harness.Service.TestConnectionAsync(
-            new AnprCameraSettings(true, $"http://127.0.0.1:{server.Port}/nothing", "admin", "secret", AnprAuthenticationMode.Digest));
+            new AnprCameraSettings(true, $"http://127.0.0.1:{server.Port}/nothing", "admin", "secret", AnprAuthenticationMode.Digest, snapshotUrl: $"http://127.0.0.1:{server.Port}/ISAPI/Streaming/channels/101/picture"));
 
         result.Outcome.Should().Be(AnprTestOutcome.EndpointNotFound);
     }
@@ -702,7 +702,7 @@ public sealed class AnprCameraServiceTests
         await using var harness = new AnprServiceHarness();
 
         var result = await harness.Service.TestConnectionAsync(
-            new AnprCameraSettings(true, $"http://127.0.0.1:{port}/x", "admin", "secret", AnprAuthenticationMode.Digest));
+            new AnprCameraSettings(true, $"http://127.0.0.1:{port}/x", "admin", "secret", AnprAuthenticationMode.Digest, snapshotUrl: $"http://127.0.0.1:{port}/ISAPI/Streaming/channels/101/picture"));
 
         result.Outcome.Should().Be(AnprTestOutcome.Unreachable);
     }
@@ -757,7 +757,7 @@ public sealed class AnprCameraServiceTests
         await using var harness = new AnprServiceHarness(AnprServiceHarness.FastOptions(testTimeout: TimeSpan.FromSeconds(2)));
 
         var result = await harness.Service.TestConnectionAsync(
-            new AnprCameraSettings(true, $"https://127.0.0.1:{server.Port}/ISAPI/Event/notification/alertStream", "admin", "secret", AnprAuthenticationMode.Digest));
+            new AnprCameraSettings(true, $"https://127.0.0.1:{server.Port}/ISAPI/Event/notification/alertStream", "admin", "secret", AnprAuthenticationMode.Digest, snapshotUrl: $"https://127.0.0.1:{server.Port}/ISAPI/Streaming/channels/101/picture"));
 
         result.IsSuccess.Should().BeFalse();
         result.Message.Should().NotContain("secret");
