@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Operator.Pages.ReportsPage"
+<UserControl x:Class="TruckMate.Presentation.Wpf.Views.Operator.Pages.ReportsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="Transparent">
@@ -160,7 +160,7 @@
 
             <!-- SUMMARY CARDS -->
             <UniformGrid Grid.Row="4"
-                         Columns="7">
+                         Columns="6">
                 <Border Style="{StaticResource OperatorCardStyle}" Height="74" Margin="0,0,8,0" Padding="16,10">
                     <StackPanel>
                         <TextBlock Text="Total Records" Style="{StaticResource OperatorLabelStyle}"/>
@@ -198,23 +198,13 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Padding="16,10">
+                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Margin="0,0,8,0" Padding="16,10">
                     <StackPanel>
                         <TextBlock Text="Scale Net" Style="{StaticResource OperatorLabelStyle}"/>
                         <TextBlock Text="{Binding TotalScaleNetWeight, StringFormat={}{0:0} kg}"
                                    FontSize="21"
                                    FontWeight="Bold"
                                    Foreground="{DynamicResource LiveWeightBrush}"/>
-                    </StackPanel>
-                </Border>
-
-                <Border Style="{StaticResource OperatorCardStyle}" Height="74" Padding="16,10">
-                    <StackPanel>
-                        <TextBlock Text="Bag Deduction" Style="{StaticResource OperatorLabelStyle}"/>
-                        <TextBlock Text="{Binding TotalBagDeduction, StringFormat={}{0:0.###} kg}"
-                                   FontSize="21"
-                                   FontWeight="Bold"
-                                   Foreground="{DynamicResource WarningBrush}"/>
                     </StackPanel>
                 </Border>
 
